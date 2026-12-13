@@ -1,0 +1,92 @@
+[
+  {
+    "language": "mr",
+    "question": "मला जावा सिंगबूट शिका",
+    "normalized": "मला Java Spring Boot शिका",
+    "english": "Let me learn Java Spring Boot.",
+    "answer": "Idea: Java Spring Boot is a framework for building web applications.\nExample: To create a simple RESTful API with Spring Boot, you can use the Spring Boot Starter Web dependency.\nYour turn: How would you create a controller class for handling HTTP requests in a Spring Boot application?",
+    "translated": "कल्पनाः जावा स्प्रिंग बूट हा वेब अनुप्रयोग तयार करण्यासाठी एक फ्रेमवर्क आहे. उदाहरणः स्प्रिंग बूटसह एक साधी RESTful API तयार करण्यासाठी, आपण स्प्रिंग बूट स्टार्टर वेब अवलंबित्व वापरू शकता. आपली बारीः स्प्रिंग बूट अनुप्रयोगात HTTP विनंत्या हाताळण्यासाठी आपण कंट्रोलर वर्ग कसा तयार कराल?",
+    "direct": "मला जायंती आहे जी त्याच शिक्षण आहे. त्याच शिक्षण आणि त्याच शिक्षण आहे ते त्याच शिक्षण आहे. त्याच शिक्षण आणि त्याच शिक्षण आहे ते त",
+    "seconds": {
+      "input": 0.34,
+      "generate": 5.46,
+      "output": 3.27,
+      "direct": 6.36
+    }
+  },
+  {
+    "language": "hi",
+    "question": "मुझे जावा स्प्रिंग बूट सिखाओ",
+    "normalized": "मुझे Java Spring Boot सिखाओ",
+    "english": "Teach me Java Spring Boot",
+    "answer": "Idea: Java Spring Boot is a framework for building web applications.\nExample: Create a simple REST API using Spring Boot to manage a list of books.\nYour turn: What is the first step in creating a Spring Boot project?",
+    "translated": "आइडियाः जावा स्प्रिंग बूट वेब एप्लिकेशन बनाने के लिए एक फ्रेमवर्क है। उदाहरणः पुस्तकों की सूची का प्रबंधन करने के लिए स्प्रिंग बूट का उपयोग करके एक सरल REST एपीआई बनाएं। आपकी बारीः स्प्रिंग बूट प्रोजेक्ट बनाने में पहला कदम क्या है?",
+    "direct": "मैं Java Spring Boot सिखाऊंगा। यह एक उपकरण है जो विभिन्न विषयों को संरक्षित र उच्च गति से विकसित करने के लिए बनाया गया है। यह आपको बाइनरी एक्सेस्टिन",
+    "seconds": {
+      "input": 0.27,
+      "generate": 4.54,
+      "output": 2.88,
+      "direct": 7.64
+    }
+  },
+  {
+    "language": "mr",
+    "question": "महाराष्ट्राची राजधानी कोणती आहे?",
+    "normalized": "महाराष्ट्राची राजधानी कोणती आहे?",
+    "english": "What is the capital of Maharashtra?",
+    "answer": "The capital of Maharashtra is Mumbai. Mumbai is also known as Bombay, which is its former name. Mumbai is the largest city in India and is located on the western coast of the country. It is known for its rich cultural heritage, diverse population, and its role as a major financial and commercial center. Mumbai is also famous for its beaches, shopping, and entertainment.",
+    "translated": "मुंबई हे भारताचे सर्वात मोठे शहर आहे आणि देशाच्या पश्चिम किनारपट्टीवर आहे. ते त्याच्या समृद्ध सांस्कृतिक वारसा, विविध लोकसंख्या आणि एक प्रमुख आर्थिक आणि व्यावसायिक केंद्र म्हणून त्याच्या भूमिकेसाठी ओळखले जाते. मुंबई त्याच्या किनारे, शॉपिंग आणि करमणुकीसाठी देखील प्रसिद्ध आहे.",
+    "direct": "महाराष्ट्राची राजधानी असताही वाटला असताही असताही आहे. त्याची नाव असताही असताही असताही असताही आहे. त्याची नाव असताही असताही असताही अ",
+    "seconds": {
+      "input": 0.47,
+      "generate": 4.36,
+      "output": 2.6,
+      "direct": 7.9
+    }
+  },
+  {
+    "language": "hi",
+    "question": "भारत की राजधानी क्या है?",
+    "normalized": "भारत की राजधानी क्या है?",
+    "english": "What is the capital of India?",
+    "answer": "The capital of India is New Delhi.",
+    "translated": "भारत की राजधानी नई दिल्ली है।",
+    "direct": "भारत की राजधानी है यूनाइटेड कोरियाई शहर ऑरण्टू.",
+    "seconds": {
+      "input": 0.35,
+      "generate": 1.85,
+      "output": 0.3,
+      "direct": 2.83
+    }
+  },
+  {
+    "language": "mr",
+    "question": "स्टॅकमध्ये सर्वात शेवटी ठेवलेली वस्तू आधी बाहेर येते का?",
+    "normalized": "स्टॅकमध्ये सर्वात शेवटी ठेवलेली वस्तू आधी बाहेर येते का?",
+    "english": "Does the last thing in the stack come out first?",
+    "answer": "No, the last thing in the stack comes out last. This is a common misconception about stacks, which are a type of data structure. In a stack, the last thing added is the first thing removed. Think of it like a pile of plates where you always take the last one off the top.",
+    "translated": "नाही, स्टॅकमधील शेवटची गोष्ट शेवटची येते. हा स्टॅकबद्दलचा एक सामान्य गैरसमज आहे, जो एक प्रकारचा डेटा स्ट्रक्चर आहे. स्टॅकमध्ये, शेवटची गोष्ट जोडून टाकली जाते ती पहिली गोष्ट काढून टाकली जाते. त्याबद्दल विचार करा. प्लॅटच्या ढेरसारखी, जिथे आपण नेहमी शेवटची गोष्ट वरून काढतो.",
+    "direct": "म्हणतारी आहे, त्याच वस्तू आधी बाहेर येते त्याच वस्तू आधी बाहेर येते त्याच वस्तू आधी बाहेर येते त्याच वस्तू आधी बाहेर येते त्य",
+    "seconds": {
+      "input": 0.55,
+      "generate": 3.45,
+      "output": 3.43,
+      "direct": 7.36
+    }
+  },
+  {
+    "language": "hi",
+    "question": "क्या स्टैक में आखिरी में रखी गई चीज सबसे पहले बाहर आती है?",
+    "normalized": "क्या स्टैक में आखिरी में रखी गई चीज सबसे पहले बाहर आती है?",
+    "english": "Does the last thing in the stack come out first?",
+    "answer": "No, the last thing in the stack comes out last. This is a common misconception. The order of operations in a stack is typically Last In, First Out (LIFO). So, the last item added to the stack is the first one to be removed.",
+    "translated": "नहीं, स्टैक में आखिरी चीज आखिरी बाहर आती है. यह एक आम गलत धारणा है. स्टैक में संचालन का क्रम आमतौर पर Last In, First Out (LIFO) है. इसलिए, स्टैक में जोड़ा गया अंतिम आइटम पहला है जिसे हटाया जाना है।",
+    "direct": "क्या स्टैक में आखिरी में रखी गई चीज सबसे पहले बाहर आती है? \n\nयह एक भौगण्डी या विशेष विषय है जो आपको एक नई जानकारी प्रदान करने की आवश्यकता",
+    "seconds": {
+      "input": 0.6,
+      "generate": 4.85,
+      "output": 2.29,
+      "direct": 7.14
+    }
+  }
+]

@@ -1,2 +1,12 @@
 fastapi>=0.115,<1
 uvicorn>=0.34,<1
+
+llama-cpp-python==0.3.18
+vosk==0.3.45
+faster-whisper==1.2.1
+mysql-connector-python==26.10.0
+argon2-cffi==25.1.0
+espeakng-loader==0.2.4
+
+pypdf==7.3.1
+networkx==3.7

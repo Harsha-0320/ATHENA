@@ -1,0 +1,51 @@
+[
+  {
+    "id": "af_heart",
+    "lang": "en",
+    "text": "Hello, Harsha. Today we will learn Java Spring Boot with a simple example.",
+    "duration": 5.22,
+    "seconds": 3.22
+  },
+  {
+    "id": "am_michael",
+    "lang": "en",
+    "text": "Hello, Harsha. Today we will learn Java Spring Boot with a simple example.",
+    "duration": 5.8,
+    "seconds": 3.05
+  },
+  {
+    "id": "hf_alpha",
+    "lang": "hi",
+    "text": "नमस्ते हर्ष। आज हम एक आसान उदाहरण से जावा स्प्रिंग बूट सीखेंगे।",
+    "duration": 6.12,
+    "seconds": 3.01
+  },
+  {
+    "id": "hm_omega",
+    "lang": "hi",
+    "text": "नमस्ते हर्ष। आज हम एक आसान उदाहरण से जावा स्प्रिंग बूट सीखेंगे।",
+    "duration": 6.38,
+    "seconds": 3.56
+  },
+  {
+    "id": "mms",
+    "lang": "mr",
+    "text": "नमस्कार हर्ष. आज आपण एका सोप्या उदाहरणातून जावा स्प्रिंग बूट शिकूया.",
+    "duration": 7.22,
+    "seconds": 2.53
+  },
+  {
+    "id": "espeak-hi",
+    "lang": "hi",
+    "text": "नमस्ते हर्ष। आज हम एक आसान उदाहरण से जावा स्प्रिंग बूट सीखेंगे।",
+    "duration": 4.88,
+    "seconds": 0.01
+  },
+  {
+    "id": "espeak-mr",
+    "lang": "mr",
+    "text": "नमस्कार हर्ष. आज आपण एका सोप्या उदाहरणातून जावा स्प्रिंग बूट शिकूया.",
+    "duration": 5.14,
+    "seconds": 0.01
+  }
+]

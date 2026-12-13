@@ -40,3 +40,58 @@ Start after V0.1 acceptance. Keep POST /api/chat and the current React composer.
 | 2.5 | Interview preparation, professional skills and advanced voice turn-taking | Score mock sessions against a rubric and test interruption recovery |
 | 2.6 | Privacy and security review, deployment and recovery | Verify access controls, retention, deletion, secret handling, backups and rollback |
 | 2.7 | Research evaluation and final documentation | Compare adaptive and fixed learning paths using pre/post scores, completion, latency and user feedback. Document consent, limitations, architecture, setup and viva demonstration |
+
+### V0.2 local implementation status
+
+Local generation, tone instructions, bounded follow-ups, clear conversation, readiness reporting and spoken answers implemented. The local adapter needs no provider key. Verify subjective tone and voice quality with the user before V0.3. Hosted comparison remains deferred. Keep the final provider choice open.
+
+V0.2 update — Pulled incremental HTTP delivery and sentence playback forward after observing latency on longer lessons. Evaluate teaching accuracy separately from response timing. Reliable assessment remains in V0.8.
+
+V0.3 microphone progress — Offline push-to-record English transcription integrated after browser recognition network errors. Verify physical input, device permissions and accuracy with the learner.
+
+V0.3 speech accuracy — Local Whisper small.en validated on synthetic technical terms. Next compare real learner speech, noisy input, longer instructions and transcription latency.
+
+V0.6 partial delivery — Interactive JDBC, stack and queue examples, linear vs quadratic growth, bounded bar charts and process flows added early. Broader model-directed diagrams and factual validation remain open.
+
+V0.3 interruption — Stop reply and Mic can interrupt streaming. Simulated permission denial and text recovery verified. Physical microphone handoff and ambient-noise accuracy remain open.
+
+V0.4 progress — Optional accounts, voice profile persistence and an explicit editable learning note passed isolated MySQL and browser checks. Pending local administrator provisioning and verification on the persistent service. No automatic transcript storage.
+
+Hindi and Marathi remain experimental pending native-speaker checks, improved model accuracy and compatible spoken output.
+
+Offline Hindi and Marathi speech fallback implemented. Native-speaker review and multilingual answer quality remain open. Keep Qwen2.5 as the selected engine.
+
+Multilingual tutoring remains experimental. Require native-speaker evaluation for correctness and topic retention after a quiz. Evaluate a separate offline translation layer only after approval.
+
+Translation pilot completed in isolation. Before adoption evaluate sentence-level translation, native speaker review and a stronger English reasoning baseline. Compare CPU and Metal with the same prompts and token limits if an M4 is available.
+
+Hindi and Marathi chat trial now uses the offline translation bridge for user evaluation. Continue assessing factual accuracy, latency, follow-ups and mixed-language code before considering a permanent implementation.
+
+Voice Lab pilot available in Settings. Compare English and Hindi Kokoro, Marathi MMS and Indic eSpeak baselines. Collect native-speaker preferences before enabling live neural narration. Evaluate sustained latency and memory with Qwen active before selecting a model.
+
+Voice Lab favorites now drive live narration on the selecting browser. Check long conversation pacing and Marathi mixed-language transitions with the user. Cloud chat remains a design option only.
+
+### Semester 1 English hybrid experiment
+Local, Cloud and Automatic routing implemented for personal testing. Pause Hindi and Marathi pending quality evaluation. Compare English lessons for accuracy, time to first speech and follow-up quality before selecting a default. Keep planned document retrieval separate. Deployment remains in Semester 2.
+
+### Semester 1 demo priorities
+Verify English routing and voice first. Next demonstrate one cited document lesson (V0.5), then a short scored assessment with per-skill BKT updates and prerequisite-based recommendations (V0.7-0.8). Test each separately. Keep multilingual work paused and screen understanding in Semester 2.
+
+### 14 December 2026 scope for 16 December submission
+V0.5 demo uses in-memory lexical retrieval. Embeddings and ChromaDB remain pending. Prioritize live account, browser, document and voice acceptance on 15 December. Later Semester 1 assessment, mastery and roadmap milestones remain separate and incomplete.
+
+V0.5 narration streams document responses with source excerpts. Pending acceptance on speakers for numbered answers, follow-ups and timing under CPU load.
+
+V0.5 latency trial met the three-second backend goal on two synthetic follow-ups. First question and browser-to-speaker latency remain open.
+
+V0.5 overview queries now sample across the uploaded document. Exhaustive chapter indexing remains pending.
+
+Semester 1 assessment pilot. Document recall now supports page-backed feedback, round scoring and missed-only retries. Full adaptive assessment, persisted attempts, skill mapping, Bayesian Knowledge Tracing and prerequisite recommendations remain pending.
+
+Semester 1 concept quiz replaces missing-word practice with ranked, local question generation and evidence-backed short answers. Open-ended grading and mastery tracking remain separate work.
+
+V0.7 first increment. Per-term BKT estimates now persist with the account. Feedback and end-of-round review separate scored evidence from retries. Calibration, skill grouping, learner goals, prerequisite graph and personalized roadmap remain pending.
+
+V0.7 second increment. Basic Digital Twin includes a learning goal, opt-in concept labels, recall groups and ten recent counted attempts. Prerequisite graph, goal-driven recommendations and calibration remain open. Semester 2 longitudinal modeling is separate.
+
+V0.7 and V0.8 Semester 1 pilot. Interactive prerequisite paths and evidence-aware next tasks delivered for 20 curriculum topics. Pending evaluation on student material, broader curriculum coverage and end-to-end acceptance. Semester 2 optimization remains separate.

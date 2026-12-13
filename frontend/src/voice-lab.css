@@ -1,0 +1,9 @@
+﻿.voice-lab{margin:18px 0;line-height:1.55;min-width:0}
+.voice-lab section{margin:12px 0;background:#17111d;border:1px solid #543261;border-radius:12px;padding:12px}
+.voice-lab strong{color:#efbd42}
+.voice-lab audio{width:100%;height:38px;display:block;margin:12px 0;color-scheme:dark}
+.voice-lab .lab-meta{display:flex;justify-content:space-between;align-items:center;gap:4px;flex-wrap:wrap;font-size:12px}
+.voice-lab .lab-meta button{padding:7px 10px}
+.voice-lab small{color:#c6bacd}
+.voice-lab .choices button{min-width:0;padding:8px 4px}
+.voice-lab .full{border-color:#d69f11}

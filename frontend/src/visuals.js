@@ -1,0 +1,42 @@
+// Accept only complete, bounded series with a shared unit. Never evaluate model output.
+export function series(text) {
+  const rows = text.trim().replace(/^(?:plot|graph|chart|compare|draw a bar chart for)\s*:?\s*/i,'')
+    .split(/[,;\n]/).map(s=>s.trim()).filter(Boolean)
+  if(rows.length < 2 || rows.length > 10) return
+  const points = []
+  for(const row of rows){
+    const match = row.match(/^([\p{L}][\p{L}\d _-]{0,26}?)\s*(?:[:=]\s*|\s+)(\d{1,9}(?:\.\d{1,4})?)\s*(%|ms|s|kg|km|MB|GB)?\.?$/u)
+    if(!match) return
+    const [,label,value,unit=''] = match
+    if(points.some(p=>p.unit!==unit || p.label===label)) return
+    points.push({label,value:Number(value),unit})
+  }
+  if(points.some(p=>p.value>0)) return points
+}
+
+export function visualFor(question, reply) {
+  if(/\b(?:no visuals?|text only|without (?:a )?(?:graph|diagram|chart))\b/i.test(question)) return
+  const points=series(question)
+  if(points) return {type:'bars',points,title:'Your values'}
+  if(/\bjdbc\s*template\b|\bspring\s+jdbc\b/i.test(question)) return {type:'jdbc'}
+  if(/\b(?:big[\s-]?o|time complexity|quadratic growth)\b/i.test(question)) return {type:'growth'}
+  if(/\b(?:stack|lifo)\b/i.test(question) && !/\b(?:full|tech|call|software)[ -]stack\b/i.test(question)) return {type:'stack'}
+  if(/\b(?:queue|fifo)\b/i.test(question) && !/\bpriority\b/i.test(question)) return {type:'queue'}
+  for(const source of [question, reply]){
+    for(const line of source.split('\n')){
+      const steps=line.split(/\s*(?:->|→|⇒)\s*/).map(s=>s.trim())
+      if(steps.length>=2 && steps.length<=7 && steps.every(s=>s.length>0 && s.length<=38 && !/[<>{}]/.test(s)))
+        return {type:'flow',steps}
+    }
+  }
+  const numbered = [...reply.matchAll(/^\s*\d+[.)]\s+([^\n]+)/gm)]
+    .map(match=>match[1].split(/:\s|\s[–—]\s/)[0].replaceAll('**','').trim())
+  if(numbered.length >= 3 && numbered.length <= 7 &&
+     numbered.every(step=>step && step.length<=40) &&
+     /\b(steps?|process|workflow|flowchart|diagram|stages?|cycle|how)\b/i.test(question))
+    return {type:'flow',steps:numbered}
+  for(const block of reply.split(/\n\s*\n/)){
+    const values=series(block.replace(/^[-*•] /gm,''))
+    if(values) return {type:'bars',points:values,title:'Values from this answer'}
+  }
+}

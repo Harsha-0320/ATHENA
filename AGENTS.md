@@ -1,4 +1,4 @@
-﻿# ATHENA development rules
+# ATHENA development rules
 
 Jarvis assists Harsha with the MCA capstone. Read README.md, PROJECT_ROADMAP.md and DEVELOPMENT_LOG.md and inspect current files and Git status before editing. Preserve user changes, the presentation and demonstration prototype.
 
@@ -8,3 +8,25 @@ Jarvis assists Harsha with the MCA capstone. Read README.md, PROJECT_ROADMAP.md 
 - Never present diagnostics, fixtures or preview samples as model answers. Keep secrets out of client code, VITE_ variables, Git and logs.
 - Preserve the minimal black, royal purple #54077B, gold #D69F11 and white interface. Avoid navy and cyan.
 - Follow README verification instructions. Maintain this file, the README, roadmap and log with each relevant change.
+
+- Keep automated browser tests silent. Mock speechSynthesis before the app loads and mute browser output. Never play real test audio through the user's speakers unless explicitly requested.
+
+Keep English and Local as defaults during the hybrid trial. Show Local or Cloud in chat and document actual providers in the README. Mock cloud calls in automated tests and never send private test data to a provider.
+
+Keep document requests local and session-bound. Test citations, no-match handling, removal and cross-session denial with synthetic material.
+
+For narration changes, verify list order, stop behavior and citation preservation without playing real sound.
+
+Report first question and follow-up timings separately for voice tuning. Distinguish backend WAV readiness from audible playback.
+
+Test general document overview requests separately from topic-specific searches and unrelated questions.
+
+Keep document practice distinct from model replies. Test grading, retries, source page and session isolation before changing assessment behavior.
+
+Test quiz selection with distinct concepts, administrative noise, malformed model output, unsupported answers and duplicate prompts.
+
+Keep mastery evidence server-side. Verify known BKT sequences, duplicate suppression and preservation across settings saves and separate accounts with disposable MySQL.
+
+Keep concept names opt-in. Preserve settings and progress on profile edits. Verify label removal from history and never return internal evidence identifiers in account responses.
+
+Verify graph cycles, missing prerequisites, order, different learner histories and unmapped fallback. Keep untested topics distinct from weak recall and respect opt-in concept labels.
