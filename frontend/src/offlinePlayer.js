@@ -6,6 +6,12 @@ export function favoriteFor(language) {
   }catch{return null}
 }
 
+export function localVoice(choice){
+  if(choice?.voice==='athena:am_michael')return 'am_michael'
+  if(choice?.voice==='athena:af_heart')return 'af_heart'
+  return null
+}
+
 // Create during Send so the browser can authorize playback before tokens arrive.
 export function offlinePlayer(api, language, report, selection=null) {
   const context = new AudioContext()
@@ -41,7 +47,7 @@ export function offlinePlayer(api, language, report, selection=null) {
         if(!buffered&&!queue.length&&!preparing)report(false,'')
         pump()
       }
-      report(true,'Speaking · '+(selection||language))
+      report(true,'Speaking')
       source.start()
     }
     if(preparing||buffered||!queue.length)return

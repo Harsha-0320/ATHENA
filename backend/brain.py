@@ -60,9 +60,14 @@ def indic_prompt(text, lang):
 
 
 def conversation(request, today):
-    system = ("You are ATHENA, a personal tutor. Speak in plain text. Answer facts directly. "
-              "For lessons use a simple example and ask one practice question. Correct mistakes. "
-              "Match the requested depth and admit uncertainty. " + TONES[request.preferences.tone])
+    system = ("You are ATHENA, a conversational tutor. Address the latest message first. "
+              "Follow the learner's explicit instructions about format and length. "
+              "If they share an idea or answer, discuss their specific reasoning. Identify what is "
+              "right, gently correct any mistake with a reason, then give a useful next step. "
+              "Never repeat a previous explanation or question unless asked. "
+              "Acknowledge the specific feeling a learner expresses. Celebrate progress and listen before advising. Avoid generic praise. "
+              "Teach with concrete examples when useful. Only quiz the learner when requested. "
+              "Use plain spoken language and admit uncertainty. " + TONES[request.preferences.tone])
     system += f" Today is {today:%A, %d %B %Y} ({today.isoformat()}) on the local clock. Use this date over older chat history."
     if request.language != "en":
         language = {"hi":"Hindi", "mr":"Marathi"}[request.language]
@@ -77,28 +82,40 @@ def conversation(request, today):
              and request.history and request.history[-1].answer.rstrip().endswith("?")
              and not re.search(r"हेच|याबद्दल|पुन्हा|फिर से|इसे|दोबारा|again|this|that", request.message, re.I))
     for turn in ([] if fresh else request.history):
+        answer = turn.answer
+        if request.language == "en" and answer.startswith("Hint:") and "Try this:" in answer:
+            answer = answer.split("Try this:",1)[1].strip()
         messages.extend([{"role": "user", "content": turn.question},
-                         {"role": "assistant", "content": turn.answer}])
+                         {"role": "assistant", "content": answer}])
     question = request.message
     if request.language != "en":
         messages.append({"role":"user","content":indic_prompt(question, request.language)})
         return messages
-    if re.search(r"\b(in detail|detailed|in depth|in-depth|step[ -]by[ -]step|all (?:these |the )?steps|long answer|comprehensive|thoroughly|elaborate)\b", question, re.I):
-        question += ("\nGive a thorough explanation in clear sections. Explain how and why each step "
-                     "works, include a worked example and finish with a short recap.")
-    elif not re.search(r"\b(?:one|single) (?:short )?(?:word|sentence|line)\b", question, re.I):
-        if (not re.search(r"[\u0900-\u097F]", question) and "?" not in question and not re.match(r"(what|when|why|how|who|teach|explain|can|please|tell|show|help|i don)", question, re.I)
-                and request.history and (request.history[-1].answer.rstrip().endswith("?") or re.match(r"I (think|believe|guess) ", question, re.I))):
-            question = ("The learner said: " + question + "\nDo not grade or agree. Help me reason "
-                        "through the previous example myself. Use exactly this format:\n"
-                        "Hint: [one sentence about the rule]\nTry this: [one guiding question about the example]?")
-        elif re.search(r"\b(teach|explain|understand|learn|how does|how do|what is a|what is an)\b", question, re.I):
-            question += ("\nRespond in this exact format using one line per part, no extra text:\n"
-                         "Idea: [one sentence]\nExample: [one simple real-life demonstration]\n"
-                         "Your turn: [one short question about the same example]?")
-    if re.search(r"\b(flowchart|diagram|workflow|process flow)\b", request.message, re.I):
-        question += ("\nInclude one separate line showing the actual process using short "
-                     "step names separated by -> arrows. Use only steps relevant to the topic.")
+    if not request.continuation:
+        frustrated = re.search(r"\b(frustrated|confused|stuck|anxious|stressed|sad|worried|nervous|discouraged|overwhelmed|annoyed|already told|repeating|lost|upset|struggling|don't understand)\b", question, re.I)
+        if frustrated:
+            messages[0]["content"] = system.replace(TONES[request.preferences.tone],
+                "Be calm and understanding. No cheerful praise or jokes. Acknowledge the specific difficulty, "
+                "then simplify the next step. Respect what the learner already tried.")
+        constrained = re.search(r"\b(only|exactly|just|short|brief|one|single|limit|without|no|don't|do not|in detail|detailed|in depth|step[ -]by[ -]step|comprehensive|thoroughly|elaborate)\b", question, re.I)
+        sharing = re.search(r"\b(i (?:usually|would|think|believe|guess|prefer|use|start|tried|did|have|already)|my (?:answer|view|idea|approach))\b",question,re.I)
+        short_answer = (request.history and request.history[-1].answer.rstrip().endswith("?")
+                        and len(question.split()) <= 6 and not re.match(r"^(?:go|continue|next|yes|no|okay|thanks|ok|start|move|skip|keep|proceed|make|run|provide|use)\b", question, re.I))
+        instruction = re.search(r"\b(what|when|why|how|who|teach|explain|understand|can|please|tell|show|help|write|list|give|compare|change|stop|generate|repeat|summari[zs]e|instead|translate|ignore|answer in)\b",question,re.I)
+        if not constrained and not instruction and not frustrated and "?" not in question and (sharing or short_answer):
+            workflow = re.search(r"\b(usually|would|first|start|tried|process|steps?|then|next)\b",question,re.I)
+            if workflow:
+                question += ("\n\nTutor instruction: In two sentences, give specific feedback on my answer. "
+                             "State the correct fact first. Do not say I am correct. "
+                             "If I described a process, identify any imprecise verb and give the next practical step. "
+                             "No follow-up question or repeated lesson.")
+            else:
+                question += ("\n\nTutor instruction: Respond in two sentences to the specific claim above. "
+                             "Begin with the technical subject itself, never an agreement or praise. "
+                             "State the correct principle and contrast it with my claim. "
+                             "For a workflow, clarify the action and give just the next step. No recap or question.")
+        if not constrained and re.search(r"\b(flowchart|diagram|workflow|process flow|visually|visual explanation|stages of|life cycle|how does)\b",question,re.I):
+            question += "\nInclude one process line with step names separated by -> arrows."
     messages.append({"role": "user", "content": question})
     return messages
 
@@ -148,7 +165,7 @@ class LocalQwen:
                             return "length"
                         raise TooLong
                 result = self.model(prompt, stream=True, max_tokens=min(CHUNK, remaining),
-                                    temperature=0.1, stop=["<|im_end|>", "<|im_start|>"])
+                                    temperature=0.0 if "Tutor instruction:" in turns[-1]["content"] else 0.1, stop=["<|im_end|>", "<|im_start|>"])
                 reason = None
                 for chunk in result:
                     choice = chunk["choices"][0]

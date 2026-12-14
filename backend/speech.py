@@ -14,6 +14,7 @@ RATE = 16000
 LIMIT = RATE * 2 * 30
 _lock = Lock()
 _model = None
+_load_lock = Lock()
 
 
 MULTILINGUAL = MODEL_PATH.parent / "faster-whisper-small"
@@ -40,7 +41,7 @@ def whisper_text(model, audio, language="en"):
     import numpy as np
     samples = np.frombuffer(audio, dtype="<i2").astype(np.float32) / 32768
     segments, _ = model.transcribe(
-        samples, language=language, beam_size=3, temperature=0,
+        samples, language=language, beam_size=1 if language=="en" else 3, temperature=0,
         hotwords="Spring Boot, ZIP, Maven, Gradle, Java, Python, MySQL, React, FastAPI, Git" if language=="en" else None,
         condition_on_previous_text=False, vad_filter=True,
         vad_parameters={"threshold": 0.35, "speech_pad_ms": 400, "min_silence_duration_ms": 800},
@@ -59,6 +60,22 @@ def legacy_text(model, audio):
     return " ".join(filter(None, parts))
 
 
+def english_recognizer():
+    global _model
+    with _load_lock:
+        if _model is None:
+            _model = load_recognizer()
+        return _model
+
+
+@router.post("/api/transcribe/prepare", status_code=204)
+def prepare_recognizer():
+    try:
+        english_recognizer()
+    except Exception:
+        raise HTTPException(503, "Local speech unavailable.") from None
+
+
 def transcribe(audio, language="en"):
     global _model, _multilingual
     if not _lock.acquire(blocking=False):
@@ -68,9 +85,7 @@ def transcribe(audio, language="en"):
             if _multilingual is None:
                 _multilingual = load_recognizer(language)
             return whisper_text(_multilingual, audio, language)
-        if _model is None:
-            _model = load_recognizer()
-        return _model(audio)
+        return english_recognizer()(audio)
     except Exception:
         raise HTTPException(503, "Local speech unavailable. Check the speech model installation.") from None
     finally:
@@ -90,3 +105,24 @@ async def recognize(request: Request, language: Literal["en","hi","mr"]="en"):
     if not data or len(data) % 2:
         raise HTTPException(422, "Invalid audio length.")
     return {"text": await run_in_threadpool(transcribe, bytes(data), language)}
+
+
+def detected_end(data):
+    import numpy as np
+    from faster_whisper.vad import VadOptions, get_speech_timestamps
+    samples = np.frombuffer(data, dtype="<i2").astype(np.float32) / 32768
+    spans = get_speech_timestamps(samples, VadOptions(threshold=.45, min_speech_duration_ms=96,
+                                 min_silence_duration_ms=128, speech_pad_ms=0))
+    return (int(spans[-1]["end"])+319)//320 if spans else 0
+
+
+@router.post("/api/speech/activity")
+async def activity(request: Request):
+    audio = bytearray()
+    async for block in request.stream():
+        if len(audio)+len(block) > 90*640:
+            raise HTTPException(413, "Speech window too long.")
+        audio.extend(block)
+    if not audio or len(audio)%640:
+        raise HTTPException(422, "Expected whole 20 ms frames.")
+    return {"end":await run_in_threadpool(detected_end, bytes(audio))}

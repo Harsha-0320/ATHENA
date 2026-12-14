@@ -77,6 +77,24 @@ def render(voice, text, pace):
     return 24000, np.concatenate(segments) if segments else np.zeros(2400)
 
 
+def compact_pauses(samples, rate=24000):
+    """Keep speech edges intact. Shorten only sustained near-silence in generated audio."""
+    frame = rate // 100
+    n = len(samples) // frame
+    if n < 20:
+        return samples
+    peaks = np.max(np.abs(samples[:n*frame].reshape(n, frame)), axis=1)
+    edges = np.flatnonzero(np.diff(np.r_[False, peaks < .001, False].astype(np.int8)))
+    pieces, cursor = [], 0
+    for start, end in edges.reshape(-1, 2):
+        if end - start < 20:
+            continue
+        # Leave 70 ms on each side of every internal pause.
+        pieces.append(samples[cursor:(start+7)*frame])
+        cursor = (end-7)*frame
+    return np.concatenate([*pieces, samples[cursor:]]) if pieces else samples
+
+
 def synthesize_neural(body):
     # Keep Latin technical terms audible within Marathi sentences.
     parts=re.split(r"([A-Za-z][A-Za-z0-9.+#_-]*(?: +[A-Za-z][A-Za-z0-9.+#_-]*)*)",body.text) if body.voice=="mms" else [body.text]
@@ -91,7 +109,8 @@ def synthesize_neural(body):
                 x=np.interp(np.arange(0,len(x),rate/24000),np.arange(len(x)),x)
             if not np.isfinite(x).all():
                 raise ValueError("Invalid waveform")
-            audio.append(np.clip(x*0.09/max(0.001,np.sqrt(np.mean(x*x))),-.96,.96))
+            normalized = np.clip(x*0.09/max(0.001,np.sqrt(np.mean(x*x))),-.96,.96)
+            audio.append(compact_pauses(normalized) if body.language == "en" else normalized)
     buffer=io.BytesIO()
     with wave.open(buffer,"wb") as dest:
         dest.setparams((1,2,24000,0,"NONE",""))

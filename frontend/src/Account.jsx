@@ -1,9 +1,9 @@
-﻿import React,{useState} from 'react'
+import React,{useState} from 'react'
 
 export async function accountRequest(api,route,body,token){
  const headers={'Content-Type':'application/json'}
  if(token)headers.Authorization='Bearer '+token
- const res=await fetch(api+'/api/account/'+route,{method:'POST',headers,body:JSON.stringify(body)})
+ const res=await fetch(api+'/api/account/'+route,{method:'POST',credentials:'include',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(15000)})
  const data=await res.json()
  if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:'Check your account details and backend setup.')
  return data

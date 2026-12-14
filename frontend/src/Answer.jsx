@@ -1,4 +1,5 @@
 import React,{useState} from 'react'
+import {Groups,Plot,Process} from './Teaching.jsx'
 import {visualFor} from './visuals.js'
 
 const jdbc=[
@@ -9,14 +10,29 @@ const jdbc=[
  ['RowMapper','For each row, Spring calls your mapper to create a Java object.']
 ]
 
-function Journey(){
+const boot=[
+ ['Spring Initializr','Choose Java, a build tool and dependencies. Generate the project ZIP.'],
+ ['Extract','Unzip the archive into a folder so your tools can read the project files.'],
+ ['Open project','Open the folder containing pom.xml or build.gradle in your IDE.'],
+ ['Sync','Let Maven or Gradle download libraries and sync the project.'],
+ ['Run','Run the application class and check the startup log.']
+]
+const rest=[
+ ['Client','A browser sends a request to an endpoint.'],
+ ['Controller','Spring routes the request to a controller method.'],
+ ['Service','Business logic checks the request and applies rules.'],
+ ['Repository','The repository retrieves or saves data when needed.'],
+ ['Response','The result returns through the service and controller to the client.']
+]
+function Journey({type}){
+ const stages=type==='boot'?boot:type==='rest'?rest:jdbc
  const [index,select]=useState(0)
  return <>
-   <figcaption>Spring JDBC · Reading a student record</figcaption>
-   <div className="steps">{jdbc.map(([label],i)=>
+   <figcaption>{type==='boot'?'Example · Spring Boot project setup':type==='rest'?'Example · REST request in Spring Boot':'Spring JDBC · Reading a student record'}</figcaption>
+   <div className="steps">{stages.map(([label],i)=>
      <button key={label} aria-pressed={index===i} onClick={()=>select(i)}>{i+1} · {label}</button>
    )}</div>
-   <p aria-live="polite">{jdbc[index][1]}</p>
+   <p aria-live="polite">{stages[index][1]}</p>
    <button onClick={()=>select((index+1)%jdbc.length)}>{index===4?'Start again':'Next step →'}</button>
  </>
 }
@@ -54,10 +70,12 @@ function Lesson({view}){
  if(!view)return null
  const {type,points,steps}=view
  return <figure className="lesson">
-  {type==='jdbc'&&<Journey/>}
+  {['jdbc','boot','rest'].includes(type)&&<Journey type={type}/>}
+  {type==='groups'&&<Groups/>}
+  {type==='function'&&<Plot points={view.plot}/>}
   {type==='growth'&&<Growth/>}
   {(type==='stack'||type==='queue')&&<Structure stack={type==='stack'}/>}
-  {steps&&<><figcaption>Process flow</figcaption><ol>{steps.map((step,i)=><li key={i}>{step}</li>)}</ol></>}
+  {steps&&<Process steps={steps}/>}
   {points&&<><figcaption>{view.title}</figcaption>{points.map(p=><div className="bar" key={p.label}>
     <span>{p.label}</span><i style={{width:100*p.value/Math.max(...points.map(v=>v.value))+'%'}}/><b>{p.value}{p.unit}</b>
   </div>)}</>}

@@ -1,4 +1,4 @@
-﻿# ATHENA development roadmap
+# ATHENA development roadmap
 
 The proposed sequence below is gated by tests. Record results and remaining limitations in DEVELOPMENT_LOG.md before moving on. Technology choices beyond the starter are proposals.
 
@@ -95,3 +95,19 @@ V0.7 first increment. Per-term BKT estimates now persist with the account. Feedb
 V0.7 second increment. Basic Digital Twin includes a learning goal, opt-in concept labels, recall groups and ten recent counted attempts. Prerequisite graph, goal-driven recommendations and calibration remain open. Semester 2 longitudinal modeling is separate.
 
 V0.7 and V0.8 Semester 1 pilot. Interactive prerequisite paths and evidence-aware next tasks delivered for 20 curriculum topics. Pending evaluation on student material, broader curriculum coverage and end-to-end acceptance. Semester 2 optimization remains separate.
+
+Semester 1 interaction update. Saved account voice and username, renewable 30-day sign-in, automatic background narration, three-second microphone inactivity cutoff and overlapping local transcription delivered. Verify hardware microphone recognition and perceived speech continuity with the user. Semester 2 advanced interaction remains separate.
+
+Semester 1 follow-up quality. Removed mandatory hint loops and added workflow feedback, instruction handling and a calmer response to frustration. Repeated microphone timing passed simulated tests. Evaluate in-room noise, accent recognition and open-ended feedback quality separately.
+
+Semester 1 integration pilot. Optional cloud help is wired into ordinary English conversation, including voice transcripts, with local fallback. Cloud responses arrive as a complete answer. Contextual cloud history and deployment are outside this milestone. Reserve 15 December for a demonstration rehearsal and corrections before 16 December submission.
+
+Semester 1 integrated demo baseline. Local lesson, assessment, deduplication, saved progress and changed roadmap verified through disposable HTTP and MySQL integration. Added local speech detection during interruption, city weather, general cloud questions and interactive teaching visuals. Device audio acceptance, semantic retrieval, broader assessment validity and visual coverage are outstanding. See SEMESTER_1_DEMO.md. Semester 2 remains separate.
+
+Semester 1 interface update. Online tutoring permission moved to Privacy & online services in Settings. Local remains the default.
+
+### Semester 1 verification · 14 December 2026
+Graph-assisted local document retrieval verified with a three-page PDF and Qwen2.5. Coverage depends on the curated topic map and text extraction.
+
+### Semester 1 attachments · 14 December 2026
+Guest uploads, multi-file switching and English image text extraction implemented. Screen understanding remains in Semester 2.

@@ -30,3 +30,17 @@ Keep mastery evidence server-side. Verify known BKT sequences, duplicate suppres
 Keep concept names opt-in. Preserve settings and progress on profile edits. Verify label removal from history and never return internal evidence identifiers in account responses.
 
 Verify graph cycles, missing prerequisites, order, different learner histories and unmapped fallback. Keep untested topics distinct from weak recall and respect opt-in concept labels.
+
+Verify session restore and explicit logout using disposable MySQL. Never log session tokens or cookies. Test voice auto-send, resumed speech, Escape, silent timeouts and continued background playback with synthetic data and muted browser mocks.
+
+Test follow-ups after an earlier tutor question with learner opinions, misconceptions, frustration and explicit task changes. Verify mic track shutdown separately from recognition completion on two consecutive turns.
+
+Keep hybrid routing opt-in per chat. Only send the current message and tone with tutor instructions. Never send earlier exchanges or account fields. Verify local fallback, history-dependent references and reset behavior with mocks.
+
+For Semester 1 acceptance, use SEMESTER_1_DEMO.md. Keep activity windows on loopback, verify interruption during speech, mock weather and cloud in automated tests, and label authored visual examples separately from live data.
+
+Verify that online permission is managed in Settings, that Cancel discards changes and that chat has no cloud checkbox.
+
+Verify graph-assisted retrieval with the synthetic study PDF. Check page order, missing evidence and unchanged original chunks. Keep document excerpts local.
+
+Keep guest attachments isolated by a random session token. Verify multiple uploads, independent removal, local image OCR and chat preservation. Keep grading account-only.

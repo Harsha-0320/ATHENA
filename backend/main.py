@@ -10,6 +10,7 @@ from local_voice import router as voice_router
 from speech import router as speech_router
 import accounts
 import cloud_tutor
+import weather
 import study
 import practice
 import learner
@@ -36,7 +37,7 @@ app.include_router(accounts.router)
 app.include_router(study.router)
 app.include_router(practice.router)
 app.include_router(learner.router)
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST"], allow_headers=["Content-Type","Authorization"])
+app.add_middleware(CORSMiddleware, allow_credentials=True, expose_headers=["X-Athena-Fallback"], allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"], allow_methods=["GET", "POST"], allow_headers=["Content-Type","Authorization"])
 
 
 class Preferences(BaseModel):
@@ -87,6 +88,10 @@ def health():
 
 @app.post('/api/chat')
 def chat(request: ChatRequest):
+    if request.language == "en" and not request.continuation:
+        forecast = weather.answer(request.message)
+        if forecast:
+            return forecast
     query = " ".join(request.message.lower().split()).strip(" ?!.")
     if re.fullmatch(
         r"(?:(?:hey )?athena,? )?(?:please )?(?:(?:what(?: is|'?s)?|(?:can you )?tell me) )?"
@@ -101,11 +106,13 @@ def chat(request: ChatRequest):
         return {"mode":"clock", "reply": f"Today is {today:%A, %d %B %Y}."}
     if request.provider != "local" and (request.language != "en" or request.continuation):
         raise HTTPException(422, "Choose Local for this request.")
-    if cloud_tutor.route(request.provider, request.message) == "cloud":
+    fallback = False
+    if cloud_tutor.route(request.provider, request.message, bool(request.history)) == "cloud":
         try:
             answer = cloud_tutor.generate(request.message, request.preferences.tone)
             return {"mode": "ai", "source": "Cloud", "reply": answer}
         except cloud_tutor.CloudUnavailable:
+            fallback = True
             if request.provider == "cloud":
                 raise HTTPException(503, "Cloud unavailable. Try again or select Local.") from None
     if app.state.failed:
@@ -125,7 +132,10 @@ def chat(request: ChatRequest):
     if request.continuation:
         messages.append({"role": "assistant", "content": request.continuation})
     if request.stream and hasattr(provider, "stream"):
-        return ChatStream(stream_reply(provider, messages))
+        response = ChatStream(stream_reply(provider, messages))
+        if fallback:
+            response.headers["X-Athena-Fallback"] = "local"
+        return response
     try:
         reply = provider.generate(messages)
         if not reply:
@@ -136,4 +146,4 @@ def chat(request: ChatRequest):
         raise HTTPException(413, "Please shorten your message to fit the local model.")
     except Exception:
         raise HTTPException(502, "Generation failed. Please retry.") from None
-    return {"mode": "ai", "reply": reply}
+    return {"mode": "ai", "reply": reply, **({"fallback": True} if fallback else {})}

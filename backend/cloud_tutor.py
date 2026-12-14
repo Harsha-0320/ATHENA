@@ -16,19 +16,31 @@ class CloudUnavailable(Exception):
     pass
 
 
-def route(mode, text):
+def route(mode, text, has_history=False):
     if mode != "auto":
         return mode
-    complex_request = re.search(
+    sentence = " ".join(text.lower().split()).strip(" ?!.")
+    if re.fullmatch(r"(?:hi|hello|hey|thanks|thank you|good (?:morning|evening|night)|"
+                    r"bye|goodbye|stop|ok|okay)(?:,? athena)?", sentence):
+        return "local"
+    # Context-dependent turns need local history. Never forward that history.
+    reference = sentence
+    if len(sentence.split()) >= 7:
+        reference = re.sub(r"\bis (?:that|this) (?:correct|right|accurate)$", "", sentence)
+    if has_history and re.search(
+            r"\b(it|this|that|these|those|them|above|previous|earlier|again|already|instead|"
+            r"same|continue|next|repeat|you said|my answer|step \d+)\b", reference):
+        return "local"
+    reasoning = re.search(
         r"\b(debug|compare|analyse|analyze|derive|prove|architecture|step[ -]by[ -]step|"
-        r"in detail|review|troubleshoot|stack trace|refactor|implement)\b", text, re.I)
-    programming = re.search(
-        r"\b(java|spring\s*boot|jdbc|python|javascript|typescript|react|sql|fastapi|"
-        r"algorithm|recursion|api|programming|code|data structures?)\b", text, re.I)
-    lesson = re.search(r"\b(explain|teach|build|create|write|how|why|example|fix)\b", text, re.I)
-    if len(text) > 350 or complex_request or (programming and lesson):
-        return "cloud"
-    return "local"
+        r"in detail|review|troubleshoot|stack trace|refactor|implement|explain|teach|why|"
+        r"what|who|where|when|which|how|help me|confused|frustrated|stuck|already|instead|repeating|is that right|"
+        r"excited|sad|happy|anxious|nervous|overwhelmed|disappointed|angry|worried|proud|feel|feeling|discouraged|"
+        r"can you|could you|would you|should i|is there|describe|define|diagram|visual|graph|summari[sz]e|"
+        r"i (?:usually|would|think|believe|tried|guess|prefer|don't understand)|"
+        r"my (?:answer|approach|idea|view)|spring\s*boot|spring initiali[sz]e?r|"
+        r"write|create|build|fix|walk me through|give me|what if)\b", sentence)
+    return "cloud" if text.strip().endswith("?") or len(text) > 350 or reasoning else "local"
 
 
 def executable():
@@ -67,14 +79,22 @@ def _request(question,tone):
         if b"logged in using chatgpt" not in (status.stdout+status.stderr).lower():
             raise CloudUnavailable
         output=Path(cwd)/"answer.txt"
-        prompt=("Act as ATHENA's English tutor. Answer only the question below. "
+        prompt=("You are ATHENA, an English tutor in a spoken conversation. "
                 "Use no tools, files, external actions or workspace context. "
-                "Use a worked example for lessons and explain the reasoning. "
-                "Be concise unless asked for details. "+TONES[tone]+"\nQuestion:\n"+question)
+                "Answer only the current message. Follow requested format and length. "
+                "Address the learner's specific idea, gently correct any mistake, explain why, "
+                "and suggest the next practical step. Acknowledge frustration without empty praise. "
+                "Respond to expressed feelings before giving advice. Be curious and kind. Never claim to sense emotions. "
+                "Teach with a concrete example when useful. Do not force a quiz. "
+                "For processes add a short diagram on a separate line using 2 to 6 short labels separated by ->. "
+                "When graphing supplied data, place each label: value on its own line in a separate paragraph. "
+                "Never invent measurements or imply live data access. "
+                "Default to two to four natural sentences unless more detail is requested. "
+                + TONES[tone]+"\nCurrent message:\n"+question)
         call(["exec","--ignore-user-config","--ephemeral","--skip-git-repo-check",
               "--sandbox","read-only","--disable","shell_tool","--disable","unified_exec",
               "--disable","apps","--disable","plugins","-c","web_search=\"disabled\"",
-              "-o",str(output),"-"],prompt.encode(),90)
+              "-o",str(output),"-"],prompt.encode(),25)
         answer=output.read_text(encoding="utf-8").strip()
         if not answer:
             raise CloudUnavailable

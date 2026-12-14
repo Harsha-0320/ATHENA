@@ -21,3 +21,15 @@ test('extract process and numeric data from answers',()=>{
  assert.deepEqual(visualFor('How does it work?', 'Client -> Server -> Database').steps,['Client','Server','Database'])
  assert.equal(visualFor('Compare','A: 2\nB: 4').points[1].value,4)
 })
+
+test('interactive teaching journeys, flow and bounded function plots',()=>{
+ assert.equal(visualFor('Explain Spring Boot project creation','').type,'boot')
+ assert.equal(visualFor('Spring Boot REST architecture','').type,'rest')
+ assert.equal(visualFor('Explain Pandas GroupBy','').type,'groups')
+ assert.deepEqual(visualFor('Draw a diagram','Flow: A -> B -> C').steps,['A','B','C'])
+ assert.equal(visualFor('Plot y = x²','').plot[2].value,9)
+ assert.equal(visualFor('Graph y = -2x + 1','').plot[7].value,-3)
+ assert.equal(visualFor('Graph y = x^2; alert(1)',''),undefined)
+ assert.equal(visualFor('Explain Pandas GroupBy without a diagram',''),undefined)
+ assert.equal(visualFor('Draw a bar graph of A 4, B 8','').points[1].value,8)
+})

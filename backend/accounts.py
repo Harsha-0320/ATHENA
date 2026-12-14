@@ -8,7 +8,7 @@ from typing import Annotated
 import mysql.connector as mysql
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, SecretStr
 
 CONFIG = Path(__file__).with_name(".env.mysql")
@@ -70,30 +70,70 @@ def login(credentials, create):
             raise HTTPException(401, "Invalid username or password.")
         token = secrets.token_urlsafe(32)
         cur.execute("DELETE FROM sessions WHERE expires<=UTC_TIMESTAMP()")
-        cur.execute("INSERT INTO sessions VALUES (%s,%s,UTC_TIMESTAMP()+INTERVAL 8 HOUR)",
+        cur.execute("INSERT INTO sessions VALUES (%s,%s,UTC_TIMESTAMP()+INTERVAL 30 DAY)",
                     (digest("Bearer "+token), row[0]))
-        public = json.loads(row[2]) if row[2] else {}
-        public = {k:v for k,v in public.items() if not k.startswith("_")}
-        return dict(username=username, token=token, preferences=public or None,
-                    memory=row[3] or "")
+        return public_account((row[0], username, row[2], row[3]), token)
+
+
+COOKIE = "athena_session"
+PATH = "/api/account"
+
+
+def public_account(row, token):
+    prefs = json.loads(row[2]) if row[2] else {}
+    public = {k:v for k,v in prefs.items() if not k.startswith("_")}
+    return dict(username=row[1], token=token, preferences=public or None, memory=row[3] or "")
+
+
+def remember(result, response):
+    if response is not None:
+        response.set_cookie(COOKIE, result["token"], max_age=30*86400, path=PATH,
+                            httponly=True, samesite="strict")
+        response.headers["Cache-Control"] = "no-store"
+    return result
+
+
+@router.post("/session")
+def resume(request: Request, response: Response):
+    token = request.cookies.get(COOKIE)
+    if not token:
+        return None
+    auth = "Bearer " + token
+    try:
+        with database() as cur:
+            row = identify(cur, auth)
+            # Existing app grants allow DELETE and INSERT, not UPDATE on sessions.
+            cur.execute("DELETE FROM sessions WHERE token=%s AND expires>UTC_TIMESTAMP()", (digest(auth),))
+            if cur.rowcount != 1:
+                raise HTTPException(401, "Session expired.")
+            cur.execute("INSERT INTO sessions VALUES (%s,%s,UTC_TIMESTAMP()+INTERVAL 30 DAY)",
+                        (digest(auth), row[0]))
+            return remember(public_account(row, token), response)
+    except HTTPException as exc:
+        if exc.status_code != 401:
+            raise
+        response.delete_cookie(COOKIE, path=PATH)
+        return None
 
 
 @router.post("/register")
-def register(credentials: Credentials):
-    return login(credentials, True)
+def register(credentials: Credentials, response: Response = None):
+    return remember(login(credentials, True), response)
 
 
 @router.post("/login")
-def signin(credentials: Credentials):
-    return login(credentials, False)
+def signin(credentials: Credentials, response: Response = None):
+    return remember(login(credentials, False), response)
 
 
 @router.post("/logout")
-def logout(auth: Auth):
+def logout(auth: Auth, response: Response = None):
     from study import forget
     with database() as cur:
         cur.execute("DELETE FROM sessions WHERE token=%s", (digest(auth),))
     forget(digest(auth))
+    if response is not None:
+        response.delete_cookie(COOKIE, path=PATH)
     return {"ok": True}
 
 

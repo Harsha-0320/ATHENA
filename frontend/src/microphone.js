@@ -1,3 +1,5 @@
+import {speechGate} from './speechGate.js'
+import {earlyTranscript} from './earlyTranscript.js'
 import {silenceTimer} from './silence.js'
 import captureURL from './capture.js?url&no-inline'
 
@@ -7,9 +9,19 @@ export async function record(api, session, notify, language='en') {
   const context = new AudioContext({sampleRate:16000})
   let stream, timer, node, silence, emptyTimeout=false
   const chunks = []
+  let lastSpeech=0
+  const gate=speechGate(async frames=>{
+    const response=await fetch(api+'/api/speech/activity',{
+      method:'POST',body:new Blob(frames,{type:'application/octet-stream'}),signal:AbortSignal.timeout(900)
+    })
+    if(!response.ok)throw Error()
+    return (await response.json()).end
+  })
+  const transcript=earlyTranscript(parts=>decode(api,language,parts))
   try {
     await context.resume()
     stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
+    fetch(api+'/api/transcribe/prepare',{method:'POST'}).catch(()=>{})
     await context.audioWorklet.addModule(captureURL)
     node = new AudioWorkletNode(context,'athena-capture')
     context.createMediaStreamSource(stream).connect(node)
@@ -17,14 +29,21 @@ export async function record(api, session, notify, language='en') {
     await new Promise(resolve=>{
       session.stop = resolve
       silence=silenceTimer(heard=>{
-        emptyTimeout=!heard
+        emptyTimeout=!heard&&!lastSpeech
         resolve()
       })
-      notify('Listening locally. Stops after 10 seconds of silence or 30 seconds total.')
+      notify('Listening locally · 3 seconds of silence to finish · Escape to cancel')
       stream.getAudioTracks()[0].onended = resolve
       node.port.onmessage = ({data})=>{
-        silence.observe(data)
         chunks.push(data)
+        gate.observe(chunks)
+        const state=gate.status(chunks.length)
+        const energy=silence.observe(data,state)
+        if(state){
+          if(state.last)lastSpeech=Math.max(lastSpeech,state.last)
+          if(state.quiet>=150){emptyTimeout=!state.last;resolve()}
+        }else if(energy)lastSpeech=chunks.length
+        transcript.observe(chunks,lastSpeech)
         if(chunks.length >= 1500) resolve()
       }
       timer = setTimeout(resolve,30000)
@@ -36,11 +55,17 @@ export async function record(api, session, notify, language='en') {
     session.stop = null
     stream?.getTracks().forEach(track=>track.stop())
     node?.disconnect()
+    notify('Mic off · Processing voice…')
     await context.close()
   }
-  if(emptyTimeout) throw Error('Mic turned off after 10 seconds without speech.')
+  if(session.cancelled)return ''
+  if(emptyTimeout||!lastSpeech) throw Error(emptyTimeout?'Mic turned off after 3 seconds without speech.':'No speech detected.')
   if(chunks.length < 10) throw Error('Recording too short. Press Mic and speak before stopping.')
-  notify('Transcribing locally…')
+  notify('Mic off · Transcribing locally…')
+  return transcript.finish(chunks,lastSpeech)
+}
+
+async function decode(api,language,chunks){
   const response = await fetch(api+'/api/transcribe?language='+language,{
     method:'POST', body:new Blob(chunks,{type:'application/octet-stream'}),
     signal:AbortSignal.timeout(45000)

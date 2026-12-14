@@ -59,11 +59,50 @@ class DiagnosticAPI(unittest.TestCase):
 
     def test_auto_lessons(self):
         from cloud_tutor import route
-        for question in ("Teach me Spring Boot", "How does recursion work?", "Explain JDBC"):
+        for question in ("Teach me Spring Boot", "How does recursion work?", "Explain JDBC", "How are you?"):
             self.assertEqual(route("auto", question), "cloud")
             self.assertEqual(route("local", question), "local")
-        for question in ("Hello", "How are you?", "I like Java"):
+        for question in ("Hello", "I like Java"):
             self.assertEqual(route("auto", question), "local")
+
+    def test_hybrid_turn_boundaries(self):
+        history=[dict(question="private question",answer="private answer")]
+        question="I usually install the ZIP file from Spring Initializr. Is that correct?"
+        with patch.object(app.state,"provider",Mock()) as local, patch("cloud_tutor.generate",return_value="feedback") as cloud:
+            local.generate.return_value="local"
+            self.post(message=question)
+            self.post(message="Explain that again",history=history,provider="auto")
+            self.post(message="Explain step 2",history=history,provider="auto")
+            cloud.assert_not_called()
+            answer=self.post(message=question,history=history,learning_note="private note",provider="auto",stream=True)
+            self.assertEqual(answer["source"],"Cloud")
+            cloud.assert_called_once_with(question,"Friendly")
+
+    def test_stream_fallback(self):
+        from cloud_tutor import CloudUnavailable
+        with patch.object(app.state,"provider",Mock()) as local, patch("cloud_tutor.generate",side_effect=CloudUnavailable):
+            local.stream.return_value=iter(["Local reply"])
+            req=Request(self.url+"/api/chat",json.dumps(dict(message="Explain recursion",provider="auto",stream=True)).encode(),
+                        {"Content-Type":"application/json"})
+            with urlopen(req,timeout=3) as response:
+                self.assertEqual(response.headers["X-Athena-Fallback"],"local")
+                self.assertEqual(json.loads(response.readline())["text"],"Local reply")
+
+    def test_general_and_emotional_routing(self):
+        with patch("cloud_tutor.generate",return_value="fixture") as tutor:
+            for text in ("How are you, Athena?", "Who invented the telephone?", "I feel anxious before exams."):
+                self.assertEqual(self.post(provider="auto",message=text)["source"], "Cloud")
+                tutor.assert_called_with(text,"Friendly")
+            self.post(provider="auto",message="Can you explain that again?",history=[dict(question="a",answer="b")])
+            self.assertEqual(tutor.call_count,3)
+
+    def test_weather_precedes_ai(self):
+        with patch("weather.fetch") as fetch, patch("cloud_tutor.generate") as tutor:
+            result=self.post(message="What is today's weather?",provider="auto")
+            self.assertTrue(result["needs_city"])
+            self.assertEqual(result["mode"],"weather")
+            tutor.assert_not_called()
+            fetch.assert_not_called()
 
     def test_local_time(self):
         from datetime import datetime
@@ -96,7 +135,7 @@ class DiagnosticAPI(unittest.TestCase):
 
         def post(path, body=b"", token="one"):
             req = Request(self.url+"/api/study/"+path, body,
-                          {"Authorization":"Bearer "+token, "Content-Type":"application/json" if path.endswith(("ask","check")) else "application/octet-stream"})
+                          {"Authorization":token if token.startswith("Guest ") else "Bearer "+token, "Content-Type":"application/json" if path.endswith(("ask","check")) else "application/octet-stream"})
             with urlopen(req, timeout=5) as response:
                 if response.headers.get_content_type() == "application/x-ndjson":
                     return [json.loads(line) for line in response]
@@ -106,6 +145,15 @@ class DiagnosticAPI(unittest.TestCase):
         with patch("accounts.database"), patch("accounts.identify"), patch("mastery.record", return_value={"count":1}) as record, patch.object(app.state,"provider",Mock()) as model:
             model.generate.return_value = "fixture"
             uid = post("upload?kind=pdf",pdf.getvalue())["id"]
+            second = post("upload?kind=txt", b"Queue uses FIFO.")["id"]
+            self.assertNotEqual(second, uid)
+            guest = "Guest " + "a"*32
+            other = "Guest " + "b"*32
+            temporary = post("upload?kind=txt", b"Queue uses FIFO.", guest)["id"]
+            with self.assertRaises(HTTPError) as denied:
+                post(temporary+"/remove", token=other)
+            self.assertEqual(denied.exception.code, 404)
+            post(temporary+"/remove", token=guest)
             question = b'{"message":"What is a semaphore?"}'
             for path in ("ask","remove","practice","check"):
                 with self.assertRaises(HTTPError) as error:
@@ -141,6 +189,7 @@ class DiagnosticAPI(unittest.TestCase):
                 post(uid+"/check", b'{"index":1,"answer":"guess"}')
             self.assertEqual(bad.exception.code,404)
             post(uid+"/remove")
+            post(second+"/remove")
             with self.assertRaises(HTTPError) as deleted:
                 post(uid+"/practice")
             self.assertEqual(deleted.exception.code,404)

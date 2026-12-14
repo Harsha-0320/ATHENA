@@ -84,3 +84,22 @@ test('streamed document retains original citation excerpts',async()=>{
  const data=await readReply(response('{"text":"Lesson."}\n{"done":true,"sources":[{"page":2,"text":"Source"}]}\n'),()=>{})
  assert.deepEqual(data.sources,[{page:2,text:'Source'}])
 })
+
+test('streamed words immediately after commas and stops stay in order',()=>{
+ const lines=[]
+ const audio=narration({enqueue:t=>lines.push(t),stop(){}},{})
+ const text='First, select a column. Next, filter rows. Finally, check results.'
+ for(let i=1;i<=text.length;i++)audio.push(text.slice(0,i))
+ audio.push(text,true)
+ assert.equal(lines.join(' '),text)
+})
+
+test('long opening clause starts before the next phrase and preserves its first word',()=>{
+ const samples=[]
+ const audio=narration({enqueue:t=>samples.push(t),stop(){}},{})
+ const first='When you group the students by their department,'
+ audio.push(first+' compare')
+ assert.deepEqual(samples,[first])
+ audio.push(first+' compare the scores.',true)
+ assert.deepEqual(samples,[first,'compare the scores.'])
+})

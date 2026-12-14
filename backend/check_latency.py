@@ -40,7 +40,7 @@ def measure(model, pool, prompt):
 
 if __name__ == "__main__":
     model = brain.load_provider()
-    study.documents["demo"] = ("test", study.extract(b"Project stages: gather requirements, design a solution, test with users, review feedback and improve the prototype.", "txt"))
+    study.documents["demo","test"] = (study.extract(b"Project stages: gather requirements, design a solution, test with users, review feedback and improve the prototype.", "txt"), {})
     prepare_english()
     with ThreadPoolExecutor(1) as pool:
         for prompt in (

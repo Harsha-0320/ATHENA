@@ -29,6 +29,9 @@ export function boundary(text, done) {
   // A list heading is a useful first phrase, even before its explanation arrives.
   const heading=text.match(/^\s*(?:\*\*)?\d{1,3}[.)]\s+[^:\n.!?]{5,65}:(?:\*\*)?(?=\s)/)
   if(heading)return heading[0].length
+  // Give a long opening clause to speech before the entire sentence is available.
+  const clause=text.match(/^[^,.!?\n]{45,105},(?=\s)/)
+  if(clause)return clause[0].length
   // Start long, unpunctuated passages at a word boundary while tokens arrive.
   if(text.length>180){
     const space=text.lastIndexOf(' ',180)
