@@ -15,7 +15,7 @@ relation = re.compile(r"\b(is|are|means|refers to|defined as|used to|used for|al
 generic = set("these those their then they will would could should must into using used also each other than which such most some more only were been being called first following through between before after many often allows helps make create example data".split())
 
 
-def passages(chunks):
+def passages(chunks, limit=10):
     rows = {}
     counts = Counter()
     for chunk in chunks:
@@ -38,7 +38,7 @@ def passages(chunks):
         ranked.append((score, page, text, words))
     chosen = []
     pages = Counter()
-    while ranked and len(chosen) < 10:
+    while ranked and len(chosen) < limit:
         best = max(ranked, key=lambda r: r[0]-2*pages[r[1]])
         ranked.remove(best)
         _, page, text, words = best
@@ -74,7 +74,7 @@ def build(rows, provider):
         "Ask which concept or operation fits a practical need described in each passage. "
         "The target is the correct answer. Never name the target in the question. "
         "If target is empty choose a short technical term copied from that passage. "
-        "Skip trivial facts. No blanks. Use at most five distinct topics. "
+        "Keep passage order. Prioritize applied exam questions over trivial facts. No blanks. Use at most five distinct topics. "
         'Return ONLY a JSON array of objects with id, question, answer. '
         'Example format: [{"id":1,"question":"Which structure uses last-in first-out order?","answer":"Stack"}]')
     raw = provider.generate([dict(role="system", content=instruction),
@@ -120,13 +120,28 @@ def build(rows, provider):
     return result
 
 
+def prioritize(rows, owner, skills):
+    """Prefer new evidence on weak terms. Never change a live quiz's indices."""
+    def rank(row):
+        text = row[1]
+        term = normalize(target(text))
+        skill = skills.get(mastery.fingerprint(owner, term)) if term else None
+        if not skill:
+            return (1, 0)
+        p = skill["p"]
+        if mastery.fingerprint(owner, text) in skill["seen"]:
+            return (4, p)
+        return (0 if p < .5 else 3 if p >= .8 and len(skill["seen"]) >= 2 else 2, p)
+    return sorted(rows, key=rank)
+
+
 class Attempt(BaseModel):
     index: int = Field(ge=0, lt=5)
     answer: str = Field(min_length=1, max_length=120, pattern=r"\S")
 
 
 @router.post("/{uid}/practice")
-def practice(uid: str, request: Request, key=Depends(session)):
+def practice(uid: str, request: Request, auth: accounts.Auth, key=Depends(session)):
     chunks = lookup(key, uid)
     cache = lookup(key, uid, quiz=True)
     if "items" not in cache:
@@ -134,7 +149,13 @@ def practice(uid: str, request: Request, key=Depends(session)):
         if provider is None:
             raise HTTPException(503, "Start the local model to create questions.")
         try:
-            items = build(passages(chunks), provider)
+            with accounts.database() as cur:
+                row = accounts.identify(cur, auth)
+                skills = accounts.locked_profile(cur, row[0]).get("_bkt", {})
+            rows = prioritize(passages(chunks, 30), row[0], skills)[:10]
+            items = build(rows, provider)
+            order = {text:i for i,(_,text) in enumerate(rows)}
+            items.sort(key=lambda item: order[item["excerpt"]])
         except Busy:
             raise HTTPException(429, "Wait until the current answer finishes.")
         except TooLong:

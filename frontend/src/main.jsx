@@ -1,3 +1,4 @@
+import {AthenaCore} from './AthenaCore.jsx'
 import {Learner} from './Learner.jsx'
 import {Practice} from './Practice.jsx'
 import {StudyFile} from './StudyFile.jsx'
@@ -206,6 +207,15 @@ function App(){
    }catch{setNotice('Audio unavailable in this browser.');return null}
  }
  async function send(text=input,resume=false,voiceSession=null){
+   const prior=doc?messages.filter(m=>m.fileId===doc.id&&m.sources?.length):[]
+   const excerpts=prior.flatMap(m=>m.sources)
+   const studyRequest=doc&&{
+     message:text,stream:true,general:true,
+     previous:prior.at(-1)?.topicRequest||'',
+     last_pages:prior.at(-1)?.sources.map(s=>s.page).slice(0,8)||[],
+     covered:[...new Set(excerpts.map(s=>s.section).filter(Boolean))].slice(-100),
+     pages:[...new Set(excerpts.map(s=>s.page))]
+   }
    const prefix=resume?messages.at(-1).text:''
    text=text.trim()
    if(!text||(!voiceSession&&(busy||listening))||uploading||settings)return
@@ -216,7 +226,7 @@ function App(){
    activeAudio.current=audio
    if(!resume)setInput('')
    if(!resume)setMessages(list=>[...list,{role:'You',text},{role:'ATHENA',text:'Thinking…'}])
-   const show=(reply,role='ATHENA',limited=false,source='Local',sources=[],city=false)=>setMessages(m=>[...m.slice(0,-1),{role,text:prefix+reply,limited,source,sources,city,file:doc?.name}])
+   const show=(reply,role='ATHENA',limited=false,source='Local',sources=[],city=false)=>setMessages(m=>[...m.slice(0,-1),{role,text:prefix+reply,limited,source,sources,city,file:doc?.name,fileId:doc?.id,topicRequest:studyRequest?.previous&&/\b(other|remaining|next|more|it|those|them|that)\b/i.test(text)?studyRequest.previous:text}])
    const controller=new AbortController()
    request.current=controller
    const timeout=setTimeout(()=>controller.abort(),300000)
@@ -224,14 +234,14 @@ function App(){
    try{
      const r=await fetch(API+(doc?'/api/study/'+doc.id+'/ask':'/api/chat'),{
        method:'POST',headers:{'Content-Type':'application/json',...(doc?{Authorization:auth}:{})},
-       body:JSON.stringify(doc?{message:text,stream:true}:{message:text,language,provider:cloudHelp&&!resume?'auto':'local',preferences:saved,history:resume?history.slice(0,-1):history,continuation:prefix.slice(-12000),stream:true,learning_note:user?.memory||''}),
+       body:JSON.stringify(doc?studyRequest:{message:text,language,provider:cloudHelp&&!resume?'auto':'local',preferences:saved,history:resume?history.slice(0,-1):history,continuation:prefix.slice(-12000),stream:true,learning_note:user?.memory||''}),
        signal:controller.signal
      })
      const fallback=r.headers.get('X-Athena-Fallback')==='local'
      if(fallback&&request.current===controller)setNotice('Cloud unavailable. Answering locally.')
      const data=await readReply(r,reply=>{
        if(request.current!==controller)return
-       show(reply)
+       show(reply,'ATHENA',false,doc?'Local · checking sources':'Local')
        audio?.push(reply)
      })
      if(request.current!==controller)return
@@ -239,6 +249,8 @@ function App(){
        setNotice(typeof data.detail==='string'?data.detail:'Check preferences and message length.')
        return
      }
+     if(doc&&data.source==='General knowledge · local')setNotice('No matching file excerpt. Answered from general knowledge.')
+     if(data.repeated)setNotice('Stopped a repeated list item. The distinct items are shown above.')
      if(data.fallback)setNotice('Cloud unavailable. Answering locally.')
      const weather=data.mode==='weather'
      const ai=data.mode==='ai'
@@ -314,13 +326,15 @@ function App(){
    setPrefs(saved)
    setAllowOnline(cloudHelp)
    setSettings(!settings)
- }}>{settings?'Cancel':'Settings'}</button>}</header><main className={settings?'layout':'layout solo'}><section className="workspace"><div className="eyebrow">ADAPTIVE INTELLIGENCE / ENGLISH</div><div className={'orb-wrap '+(listening||speaking?'active':'')}><div className="ring r1"/><div className="ring r2"/><div className="orb"><span>✦</span></div></div><h1>{settings?'Choose your ATHENA':user?'Welcome, '+user.username:'How may I assist you?'}</h1>
+ }}>{settings?'Cancel':'Settings'}</button>}</header><main className={settings?'layout':'layout solo'}><section className="workspace"><div className="assistant-panel"><div className="eyebrow">ADAPTIVE INTELLIGENCE / ENGLISH</div><AthenaCore state={listening?(micReady?'listening':'thinking'):speaking?'speaking':busy?'thinking':'idle'} onMic={settings?undefined:mic} disabled={uploading||(listening&&!micReady)}/><h1>{settings?'Choose your ATHENA':user?'Welcome, '+user.username:'How may I assist you?'}</h1>
  {settings?<p className="muted center">Select a voice, tone and pace. Preview your choice before starting.</p>:<>
  <p className="center">{saved.identity} · {saved.pace} · {saved.tone}</p><p className="muted center">{listening?(micReady?'Listening':micOff?'Mic off · Transcribing':'Opening mic'):speaking?'Speaking':busy?'Responding':'Awaiting your command'} · {!online?'Backend offline':mode==='ai'?(cloudHelp?'Cloud help enabled':'Local AI ready'):mode==='diagnostic'?'Diagnostic mode':'Model unavailable'}</p>
  {user&&<Learner key={user.username} api={API} user={user} revision={revision}/>}
  {doc&&<div className="selected-file">Studying {doc.name} · Local only
  {user&&<Practice onProgress={()=>setRevision(v=>v+1)} key={doc.id} api={API} user={user} doc={doc} locked={uploading||busy||listening||settings} stopAudio={stopAudio}/>}</div>}
- <div className="conversation" aria-live="polite">{messages.length===0&&<p className="muted">{doc?'Ask about your document. Each question is independent.':mode==='ai'?'Ask a question. ATHENA uses up to six recent exchanges for context.':'Check the backend status before starting a conversation.'}</p>}{messages.map((m,i)=><article key={i} className={m.role==='You'?'message user':'message'}><small>{m.role}{m.file&&" · "+m.file}{m.source&&' · '+m.source}</small><>{m.role==="ATHENA"?<Answer question={messages[i-1]?.text||""} reply={m.text} complete={!busy||i<messages.length-1}/>:<p>{m.text}</p>}</>{m.role==='ATHENA · Weather'&&<><a style={{color:'#D69F11'}} href="https://open-meteo.com/" rel="noreferrer" target="_blank">Weather data by Open-Meteo</a>
+ </>}</div>
+ {!settings&&<div className="chat-panel">
+ <div className="conversation" aria-live="polite">{messages.length===0&&<p className="muted">{doc?'Ask about your document. Follow up on this file or select another.':mode==='ai'?'Ask a question. ATHENA uses up to six recent exchanges for context.':'Check the backend status before starting a conversation.'}</p>}{messages.map((m,i)=><article key={i} className={m.role==='You'?'message user':'message'}><small>{m.role}{m.file&&" · "+m.file}{m.source&&' · '+m.source}</small><>{m.role==="ATHENA"?<Answer question={messages[i-1]?.text||""} reply={m.text} complete={!busy||i<messages.length-1}/>:<p>{m.text}</p>}</>{m.role==='ATHENA · Weather'&&<><a style={{color:'#D69F11'}} href="https://open-meteo.com/" rel="noreferrer" target="_blank">Weather data by Open-Meteo</a>
  {m.city&&i===messages.length-1&&<form className="composer" onSubmit={e=>{
    e.preventDefault()
    const city=e.currentTarget.elements.city.value.trim()
@@ -328,7 +342,7 @@ function App(){
  }}><input name="city" aria-label="City for Open-Meteo" placeholder="City for Open-Meteo" maxLength={48} required/><button disabled={busy||listening||uploading}>Check weather</button></form>}</>}
  {m.sources?.map((s,j)=><details key={j}><summary>Source · Page {s.page} · {s.topic?s.relation+' · '+s.topic:'Excerpt '+(j+1)}</summary><p>{s.text}</p></details>)}{m.limited&&!doc&&i===messages.length-1&&!busy&&<button className="primary" disabled={listening} onClick={()=>send(messages[i-1].text,true)}>Continue answer</button>}</article>)}<div ref={end} style={{height:1}}/></div>{away&&messages.length>0&&<button className="latest" onClick={()=>end.current?.scrollIntoView({block:"center"})}>Jump to latest ↓</button>}{messages.length>0&&<button disabled={uploading||busy||listening||saving} onClick={()=>{stopAudio();setCloudHelp(false);setHistory([]);setMessages([]);setInput('');setNotice('')}}>Clear conversation</button>}<form onSubmit={e=>{e.preventDefault();send()}} className="composer">
  <StudyFile api={API} auth={auth} files={files} setFiles={setFiles} doc={doc} select={selectFile} locked={busy||listening||settings} pending={uploading} setPending={setUploading}/>
- <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={busy||listening} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder="Enter a command…"/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
+ <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={busy||listening} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder="Enter a command…"/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</div>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
  <button type="button" disabled={saving} aria-pressed={allowOnline} onClick={()=>setAllowOnline(v=>!v)}>{allowOnline?'Use local only':'Enable ChatGPT'}</button>
  <p className="muted tiny">{allowOnline?'Cloud selected':'Local only'} · ChatGPT receives selected messages and tone after saving. Files stay local. Weather sends the city to Open-Meteo.</p>
  </div>}<h2>Voice settings</h2>

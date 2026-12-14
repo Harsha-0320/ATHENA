@@ -111,3 +111,12 @@ Graph-assisted local document retrieval verified with a three-page PDF and Qwen2
 
 ### Semester 1 attachments · 14 December 2026
 Guest uploads, multi-file switching and English image text extraction implemented. Screen understanding remains in Semester 2.
+
+### Semester 1 · 14 December 2026
+Added document follow-ups, local general fallback, repeated list detection and a 60/40 laptop workspace. Verify extraction on varied real syllabi.
+
+### Semester 1 presentation Q&A
+Implemented an interactive purple and gold voice dial with activity indicators and a separate temporary examiner conversation. Real room acoustics remain to be tested.
+
+### Semester 1 release candidate · 14 December 2026
+Ordinary chat replaces Presentation Mode. Voice and text accepted by Harsha. Added local semantic retrieval, per-file follow-ups, expandable concept diagrams, weakness-prioritized short-answer assessment, explicit knowledge gaps and 32 curriculum topics. Broader evaluation, difficulty adjustment and screen understanding remain outside this release.

@@ -34,6 +34,14 @@ export function visualFor(question, reply) {
         return {type:'flow',steps}
     }
   }
+  // Use named concepts from the answer instead of prescribing a subject.
+  if(reply && !reply.includes('```') && !/\b(steps?|process|workflow|cycle|stages?)\b/i.test(question)){
+    const nodes=reply.split('\n').map(line=>line.replaceAll('**','').trim()
+      .match(/^(?:[-*•]|\d+[.)])\s+([^:<>]{2,36}?)\s*(?::|[–—])\s+(.{5,200})$/))
+      .filter(Boolean).map(([,name,detail])=>({name:name.trim(),detail}))
+    if(nodes.length>=2 && nodes.length<=6 && new Set(nodes.map(n=>n.name.toLowerCase())).size===nodes.length)
+      return {type:'concepts',nodes}
+  }
   const numbered = [...reply.matchAll(/^\s*\d+[.)]\s+([^\n]+)/gm)]
     .map(match=>match[1].split(/:\s|\s[–—]\s/)[0].replaceAll('**','').trim())
   if(numbered.length >= 3 && numbered.length <= 7 &&

@@ -50,6 +50,22 @@ def check_semester(post, token):
     after=post("learner",{},token)
     assert after["total"]==2 and after["roadmap"]["steps"][0]["state"]=="strong"
     print("Local uploads, cited answer, quiz, deduplication and roadmap passed",flush=True)
+    for idx, notes in enumerate((
+        b"Stack stores values in last-in first-out order.",
+        b"Queue stores tasks in arrival order. Stack stores elements for reverse-order retrieval."
+    )):
+        uid=post("../study/upload?kind=txt",notes,token)["id"]
+        path="../study/"+uid+"/"
+        cards=post(path+"practice",{},token)["questions"]
+        if not idx:
+            result=post(path+"check",dict(index=0, answer="Queue"),token)
+            assert not result["correct"] and result["answer"].lower()=="stack"
+            assert post("learner",{},token)["gaps"][0]["name"].lower()=="stack"
+        else:
+            assert len(cards)==2, cards
+            assert post(path+"check",dict(index=0,answer="Stack"),token)["correct"]
+        post(path+"remove",{},token)
+    print("Weak Stack selected first from new material, gap and answer verified",flush=True)
 
 
 def check_browser_session():
@@ -103,7 +119,7 @@ def check_browser_session():
             restored=post("login",credentials)
             assert restored["preferences"] == prefs
             if demo:
-                assert post("learner",{},restored["token"])["total"] == 2
+                assert post("learner",{},restored["token"])["total"] == 4
                 print("Progress retained after sign-in")
             print("HTTP cookie restore, saved personality, CORS and sign-out passed")
         finally:

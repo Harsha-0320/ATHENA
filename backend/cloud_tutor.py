@@ -7,7 +7,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore
 
-from brain import TONES
+from brain import TONES, spoken_context
 
 _slot = BoundedSemaphore(1)
 
@@ -90,7 +90,7 @@ def _request(question,tone):
                 "When graphing supplied data, place each label: value on its own line in a separate paragraph. "
                 "Never invent measurements or imply live data access. "
                 "Default to two to four natural sentences unless more detail is requested. "
-                + TONES[tone]+"\nCurrent message:\n"+question)
+                + spoken_context(question) + TONES[tone]+"\nCurrent message:\n"+question)
         call(["exec","--ignore-user-config","--ephemeral","--skip-git-repo-check",
               "--sandbox","read-only","--disable","shell_tool","--disable","unified_exec",
               "--disable","apps","--disable","plugins","-c","web_search=\"disabled\"",

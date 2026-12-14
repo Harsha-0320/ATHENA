@@ -30,7 +30,15 @@ def snapshot(profile):
     rows.sort(key=lambda row: row["probability"])
     history = [dict(name=labels[e["key"]], correct=e["correct"], at=e["at"])
                for e in profile.get("_recent", []) if e["key"] in labels]
-    return dict(goal=settings.get("goal", ""), remember=settings.get("remember", False),
+    gaps = []
+    for key, skill in skills.items():
+        outcomes = [e["correct"] for e in profile.get("_recent", []) if e["key"] == key][:3]
+        if skill["p"] < .5 or (outcomes and not outcomes[0]):
+            reason = ("Repeated misses" if outcomes.count(False) >= 2 else
+                      "Low estimated recall" if skill["p"] < .5 else "Recent miss")
+            gaps.append(dict(name=labels[key], reason=reason, probability=skill["p"]))
+    gaps.sort(key=lambda g:g["probability"])
+    return dict(gaps=gaps, goal=settings.get("goal", ""), remember=settings.get("remember", False),
                 roadmap=plan(settings.get("goal", ""), rows), concepts=rows, total=sum(r["count"] for r in rows), history=history)
 
 

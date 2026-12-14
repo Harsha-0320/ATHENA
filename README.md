@@ -175,7 +175,7 @@ After answering, check the numbered concept in quiz feedback and the updated pro
 ### Semester 1 learning roadmap
 Install the updated backend requirements (NetworkX 3.7) and restart FastAPI. Open My learning profile, save Learn GroupBy or Learn JdbcTemplate and select each topic to inspect its task and immediate prerequisites. The numbers give one valid study order. The next task skips topics with stronger recall. Without remembered names, goal-based steps may be untested even when numbered quiz results exist.
 
-NetworkX checks a curated directed acyclic graph of 20 topics across Pandas, SQL and Java/Spring Boot. An edge points from prerequisite to dependent. The planner uses ancestors and topological sorting, preferring lower recall among available topics. Topic aliases use the lowest matching estimate. A broad track goal favors its lowest estimated non-strong topic or a default destination. Without a mapped goal, the lowest non-strong result is used when available. An unmapped result gets a review suggestion only. This graph is not automatically extracted from PDFs. Tasks are authored practice suggestions. No cloud requests or automatic assessment of task completion.
+NetworkX checks a curated directed acyclic graph of 32 topics across Pandas, SQL, data structures and Java/Spring Boot. An edge points from prerequisite to dependent. The planner uses ancestors and topological sorting, preferring lower recall among available topics. Topic aliases use the lowest matching estimate. A broad track goal favors its lowest estimated non-strong topic or a default destination. Without a mapped goal, the lowest non-strong result is used when available. An unmapped result gets a review suggestion only. This graph is not automatically extracted from PDFs. Tasks are authored practice suggestions. No cloud requests or automatic assessment of task completion.
 
 ### Conversational follow-ups and microphone timing
 English local chat uses recent context to discuss the latest claim or workflow without forcing a quiz after every explanation. Explicit requests can change the task. Expressions of frustration prompt calmer wording. The local model can still misjudge a claim or miss an emotional cue. Document chat continues to use retrieved excerpts separately.
@@ -187,8 +187,23 @@ Mic captures overlapping windows for the Silero detector bundled with faster-whi
 
 ## Verify graph-assisted document answers
 
-Sign in, upload [ATHENA-study-check.pdf](./ATHENA-study-check.pdf) and ask “Which key does GroupBy use in our exercise?” Check for CampusCode on page 3. Expand the sources to verify GroupBy on page 3 and prerequisites Column selection on page 2 and DataFrame on page 1. Ask “Volcanoes?” and expect no matching passage. Remove the file when finished.
+Sign in, upload [ATHENA-study-check.pdf](./ATHENA-study-check.pdf) and ask “Which key does GroupBy use in our exercise?” Check for CampusCode on page 3. Expand the sources to verify GroupBy on page 3 and prerequisites Column selection on page 2 and DataFrame on page 1. Ask “Volcanoes?” and check for a local general answer without file citations. Remove the file when finished.
 
 Run `.\backend\.venv\Scripts\python.exe backend\check_accounts.py --semester` from the project root with MySQL binaries on PATH for a disposable account and real local model check. This also tests quiz evidence and roadmap changes.
 
 Retrieval uses keyword overlap and NetworkX prerequisite traversal. A supported target can bring in up to two distinct prerequisite excerpts from the same upload. Unmapped topics use ordinary search. Documents stay local with Qwen2.5. General chat can use OpenAI Codex through ChatGPT sign-in after opt-in.
+
+### Study follow-ups and layout
+At 900 CSS pixels and above the chat uses 60% on the left and ATHENA uses 40% on the right. Broad exam questions sample up to three numbered module, chapter or unit headings. Ask “What about the other modules?” to sample up to six remaining headings. Without recognizable headings the app samples excerpts and prefers unseen pages. This is a study suggestion, not an exam forecast. For zero matches the UI requests local general help without document citations. The API defaults to retrieval-only on misses.
+
+### Semester 1 live Q&A
+
+Use ordinary chat and tap the ATHENA dial for each question. Pause for three seconds or tap again to finish. Escape cancels. Unmute for speech. Ordinary chat includes recent turns and saved learning preferences. Use a fresh guest session before screen sharing if you want a clean conversation.
+
+### Local semantic retrieval
+
+Run `.\backend\.venv\Scripts\python.exe backend\setup_search.py` once after installing backend requirements. The script downloads a pinned quantized Xenova/all-MiniLM-L6-v2 encoder and tokenizer, checks both files and keeps them outside Git. Searches run offline. Without these files, keyword and prerequisite search still work.
+
+For missing or weak keyword matches, the CPU encoder ranks excerpts by cosine similarity. The first semantic search indexes the current upload in RAM. Removal and eviction release its index. Results use a provisional 0.43 minimum similarity, retain up to three nearby matches and cite original pages. This is a local exact vector search without ChromaDB. Verify the excerpts, especially for ambiguous or long passages.
+
+New quizzes rank fresh evidence on weak terms ahead of unknown and strong terms. Existing quiz indices stay stable. Knowledge gaps flag low recall or a recent miss separately from untested prerequisites. Quiz grading supports short terms. Generated category lists with two to six distinct labeled bullets can become expandable concept diagrams. Diagram coverage depends on the answer structure.

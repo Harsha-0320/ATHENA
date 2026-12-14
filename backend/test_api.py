@@ -142,7 +142,7 @@ class DiagnosticAPI(unittest.TestCase):
                 return json.load(response)
 
         self.assertEqual(study.extract(b"sample", "txt")[0]["text"], "sample")
-        with patch("accounts.database"), patch("accounts.identify"), patch("mastery.record", return_value={"count":1}) as record, patch.object(app.state,"provider",Mock()) as model:
+        with patch("accounts.database"), patch("accounts.identify",return_value=(1,)), patch("accounts.locked_profile",return_value={}), patch("mastery.record", return_value={"count":1}) as record, patch.object(app.state,"provider",Mock()) as model:
             model.generate.return_value = "fixture"
             uid = post("upload?kind=pdf",pdf.getvalue())["id"]
             second = post("upload?kind=txt", b"Queue uses FIFO.")["id"]

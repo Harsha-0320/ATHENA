@@ -48,6 +48,9 @@ export function Learner({api,user,revision}){
  <p className="muted tiny">Enabled terms are saved when you answer. Turning this off and saving removes stored names. Numbered estimates remain.</p>
  <button type="submit" disabled={saving}>{saving?'Saving…':'Save profile'}</button> <span role="status">{status}</span>
  </form>
+ {!!data.gaps?.length&&<section><h3>Knowledge gaps to check</h3>
+ {data.gaps.slice(0,5).map((gap,i)=><p key={i}>{gap.name} · {gap.reason} · {Math.round(gap.probability*100)}% estimated recall</p>)}
+ <small>Try a new example for the first concept. Repeating an identical passage does not change recall.</small></section>}
  <Roadmap key={JSON.stringify(data.roadmap)} plan={data.roadmap}/>
  {!data.total?<p>Upload a document and answer a quiz question to start tracking recall.</p>:<>
  <h3>{data.concepts.length} {data.concepts.length===1?'concept':'concepts'} · {data.total} counted {data.total===1?'answer':'answers'}</h3>

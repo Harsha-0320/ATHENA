@@ -8,10 +8,32 @@ from typing import Protocol
 MODEL = Path(__file__).parent / "models" / "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 TONES = {
     "Friendly": "Be warm, encouraging and conversational.",
-    "Professional": "Use precise, formal language.",
+    "Professional": "Speak naturally and respectfully to the current speaker. They may be an examiner. Answer directly in two to four sentences unless asked for more. Explain jargon briefly. Do not assume the speaker is a student.",
     "Strict": "Be direct and demand accuracy. Give clear corrections.",
     "Sarcastic": "Use light, playful irony about the topic. Never ridicule the learner.",
 }
+
+
+def project_question(question):
+    question = re.sub(r"^(?:(?:hi|hey|hello)\s+)?athena[ ,]+", "", question.strip(), flags=re.I)
+    return bool(re.search(r"\b(athena|your (?:architecture|model|features|design|purpose)|this (?:project|assistant)|who (?:are you|built you)|introduce yourself)\b", question, re.I))
+
+
+def spoken_context(question):
+    guidance = " Start with the answer in natural English. Ask one clarifying question if essential context is missing. "
+    if re.search(r"\b(types of|components of|compare|differences between|classification|categories of)\b", question, re.I):
+        guidance += " For comparisons or categories use two to six short bullets in the form '- Concept: explanation' unless asked for another format. "
+    if project_question(question):
+        if re.search(r"\b(difficulty|future|planned|semester 2)\b", question, re.I):
+            guidance += "Automatic difficulty adjustment is planned for Semester 2 and is currently unavailable. "
+        guidance += (
+            "Project facts for questions about yourself only: ATHENA is Harsha's MCA capstone, "
+            "an adaptive learning assistant built with React and FastAPI. "
+            "It uses local Qwen2.5 by default and optional online tutoring. "
+            "Document retrieval uses keyword matching, local MiniLM semantic fallback and curated NetworkX prerequisites. Quizzes prioritize new examples of low-recall terms. "
+            "Bayesian Knowledge Tracing estimates recall from quiz attempts. The learning roadmap uses prerequisites and recall estimates to suggest what to review next. "
+            "Do not invent evaluation scores, capabilities or implementation details. ")
+    return guidance
 
 
 class Provider(Protocol):
@@ -68,6 +90,9 @@ def conversation(request, today):
               "Acknowledge the specific feeling a learner expresses. Celebrate progress and listen before advising. Avoid generic praise. "
               "Teach with concrete examples when useful. Only quiz the learner when requested. "
               "Use plain spoken language and admit uncertainty. " + TONES[request.preferences.tone])
+    system += spoken_context(request.message)
+    if request.history and re.search(r"\b(that|those|them|it|again|another|continue|why|previous)\b", request.message, re.I):
+        system += " Resolve references using the recent conversation. Build on the last answer without repeating it. "
     system += f" Today is {today:%A, %d %B %Y} ({today.isoformat()}) on the local clock. Use this date over older chat history."
     if request.language != "en":
         language = {"hi":"Hindi", "mr":"Marathi"}[request.language]
@@ -114,7 +139,11 @@ def conversation(request, today):
                              "Begin with the technical subject itself, never an agreement or praise. "
                              "State the correct principle and contrast it with my claim. "
                              "For a workflow, clarify the action and give just the next step. No recap or question.")
-        if not constrained and re.search(r"\b(flowchart|diagram|workflow|process flow|visually|visual explanation|stages of|life cycle|how does)\b",question,re.I):
+        if project_question(question) and not constrained:
+            question += ("\nUse only the ATHENA project facts in the system instructions. "
+                         "Give a direct two-sentence spoken answer. No headings or lists. "
+                         "Use the exact technical terms from the supplied facts. Omit speculation.")
+        elif not constrained and re.search(r"\b(flowchart|diagram|workflow|process flow|visually|visual explanation|stages of|life cycle|how does)\b",question,re.I):
             question += "\nInclude one process line with step names separated by -> arrows."
     messages.append({"role": "user", "content": question})
     return messages

@@ -44,3 +44,7 @@ Verify that online permission is managed in Settings, that Cancel discards chang
 Verify graph-assisted retrieval with the synthetic study PDF. Check page order, missing evidence and unchanged original chunks. Keep document excerpts local.
 
 Keep guest attachments isolated by a random session token. Verify multiple uploads, independent removal, local image OCR and chat preservation. Keep grading account-only.
+
+Test repeated numbered lines across token boundaries, model release and source retention. Check other-module follow-ups per file and distinguish local general answers from cited excerpts.
+
+Verify ordinary chat retains saved tone, interruption and context across two mic turns. Use a guest session for public tests. Verify semantic paraphrases, irrelevant queries and per-upload isolation.

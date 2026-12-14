@@ -33,3 +33,10 @@ test('interactive teaching journeys, flow and bounded function plots',()=>{
  assert.equal(visualFor('Explain Pandas GroupBy without a diagram',''),undefined)
  assert.equal(visualFor('Draw a bar graph of A 4, B 8','').points[1].value,8)
 })
+
+test('answer-driven concept branches respect duplicates and text only',()=>{
+ const text='- **Evaporation**: Water turns to vapor.\n- Condensation: Vapor cools to liquid.'
+ assert.equal(visualFor('Explain the water changes',text).nodes[1].name,'Condensation')
+ assert.equal(visualFor('Text only',text),undefined)
+ assert.equal(visualFor('Explain',text.replace('Condensation','Evaporation')),undefined)
+})

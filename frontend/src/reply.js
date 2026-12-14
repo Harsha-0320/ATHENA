@@ -16,7 +16,7 @@ export async function readReply(response, onText) {
       for (const line of lines) {
         const event = JSON.parse(line)
         if (event.error) return {detail:event.error}
-        if (event.done) return {mode:'ai', reply, streamed:true, limited:!!event.limited,source:event.source,sources:event.sources}
+        if (event.done) return {mode:'ai', reply, streamed:true,repeated:event.repeated, limited:!!event.limited,source:event.source,sources:event.sources}
         reply += event.text
         onText(reply)
       }

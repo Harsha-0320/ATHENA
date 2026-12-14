@@ -75,8 +75,11 @@ function Lesson({view}){
   {type==='function'&&<Plot points={view.plot}/>}
   {type==='growth'&&<Growth/>}
   {(type==='stack'||type==='queue')&&<Structure stack={type==='stack'}/>}
+  {type==='concepts'&&<><figcaption>Explore the concepts</figcaption><div className="concept-branches">
+    {view.nodes.map(n=><details key={n.name}><summary>{n.name}</summary><p>{n.detail}</p></details>)}
+  </div></>}
   {steps&&<Process steps={steps}/>}
-  {points&&<><figcaption>{view.title}</figcaption>{points.map(p=><div className="bar" key={p.label}>
+  {type==='bars'&&points&&<><figcaption>{view.title}</figcaption>{points.map(p=><div className="bar" key={p.label}>
     <span>{p.label}</span><i style={{width:100*p.value/Math.max(...points.map(v=>v.value))+'%'}}/><b>{p.value}{p.unit}</b>
   </div>)}</>}
  </figure>

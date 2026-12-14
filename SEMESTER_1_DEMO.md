@@ -39,10 +39,17 @@ npm.cmd --prefix frontend run build
 .\backend\.venv\Scripts\python.exe backend/check_accounts.py --semester
 ```
 
-Remaining limits include hardware audio acceptance, noisy-room recognition, semantic retrieval, open-ended assessment and curriculum coverage. Screen understanding, OCR and deployment remain Semester 2 work.
+Remaining limits include noisy-room recognition, semantic ranking accuracy, open-ended assessment and curriculum coverage. Screen understanding and deployment remain Semester 2 work.
 
 ## Verify graph-assisted document answers
 
-Sign in, upload [ATHENA-study-check.pdf](./ATHENA-study-check.pdf) and ask “Which key does GroupBy use in our exercise?” Check for CampusCode on page 3. Expand the sources to verify GroupBy on page 3 and prerequisites Column selection on page 2 and DataFrame on page 1. Ask “Volcanoes?” and expect no matching passage. Remove the file when finished.
+Sign in, upload [ATHENA-study-check.pdf](./ATHENA-study-check.pdf) and ask “Which key does GroupBy use in our exercise?” Check for CampusCode on page 3. Expand the sources to verify GroupBy on page 3 and prerequisites Column selection on page 2 and DataFrame on page 1. Ask “Volcanoes?” and verify a local general answer without document citations. Remove the file when finished.
 
 Run `.\backend\.venv\Scripts\python.exe backend\check_accounts.py --semester` from the project root with MySQL binaries on PATH for a disposable account and real local model check. This also tests quiz evidence and roadmap changes.
+
+### Examiner questions
+Use ordinary chat. Start a fresh guest session before projecting personal content. Unmute, tap the dial and ask “How does ATHENA adapt to a learner?” Check for quiz evidence and roadmap recommendations. Follow with “Why does that help?” and confirm context is preserved.
+
+### Semantic search and adaptation
+
+Upload a TXT containing “The customer can get a refund within fourteen days of purchase.” Ask “How long do buyers have to get their money back?” Verify the cited passage. Try “Volcanoes?” and verify there is no file citation. For a repeatable assessment check, the semester integration command uses disposable accounts to verify a missed Stack question changes the next quiz order. Run it before the demonstration.

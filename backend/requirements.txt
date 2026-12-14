@@ -10,3 +10,8 @@ espeakng-loader==0.2.4
 
 pypdf==7.3.1
 networkx==3.7
+
+# Local semantic retrieval (also installed by faster-whisper)
+onnxruntime>=1.20,<2
+tokenizers>=0.21,<1
+numpy>=2,<3

@@ -64,3 +64,38 @@ header{flex-wrap:wrap}
 .attachments button{padding:6px 9px;font-size:13px;overflow-wrap:anywhere}
 .attachments [aria-pressed=true],.composer-icon[aria-pressed=true]{background:#54077B;border-color:#D69F11}
 .selected-file{max-width:100%;overflow-wrap:anywhere;text-align:center}
+
+.assistant-panel,.chat-panel{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0}
+.assistant-panel h1{text-align:center;overflow-wrap:anywhere;max-width:100%}
+.chat-panel>p{max-width:100%;overflow-wrap:anywhere}
+.chat-panel>p:empty{display:none}
+@media(min-width:900px){
+ .layout.solo{max-width:none}
+ .solo .workspace{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start;padding:0}
+ .chat-panel{grid-row:1;grid-column:1;padding:18px clamp(18px,2.6vw,48px) 28px}
+ .chat-panel>.conversation,.chat-panel>.composer{max-width:none}
+ .chat-panel>.conversation{min-height:54vh}
+ .chat-panel>.composer{margin-top:12px}
+ .solo .assistant-panel{grid-row:1;grid-column:2;position:sticky;top:0;min-height:calc(100dvh - 84px);padding:36px 24px;justify-content:center;border-left:1px solid #302337;background:radial-gradient(ellipse at 50% 42%,#210e2b65,transparent 66%)}
+ .solo .assistant-panel h1{font-size:clamp(24px,2.35vw,38px)}
+ .solo .latest{right:calc(40% + 18px)}
+}
+
+.athena-core{display:block;width:min(96%,420px,48vh);padding:0;margin:20px auto 4px;background:radial-gradient(circle,#54077B55,transparent 70%);border:0;border-radius:50%}
+.athena-core svg{display:block;width:100%}
+button.athena-core:hover,button.athena-core:focus-visible{background-color:#54077B25;outline:1px solid #D69F11}
+.athena-core:disabled{opacity:1;cursor:default}
+.rotor{animation:orbit 52s linear infinite}
+.thinking .rotor{animation-duration:7s}
+.pulse{filter:drop-shadow(0 0 7px #ad4bea)}
+.listening .pulse{stroke:#D69F11;filter:drop-shadow(0 0 8px #D69F11)}
+.speaking .wave,.listening .wave{transform-box:fill-box;transform-origin:center;animation:voice .46s ease-in-out infinite alternate}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@keyframes voice{from{transform:scaleY(.45)}to{transform:scaleY(1.65)}}
+@media(max-width:899px){.athena-core{width:min(62vw,220px)}}
+@media(prefers-reduced-motion:reduce){.athena-core *{animation:none!important}}
+
+.concept-branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;border-top:1px solid #D69F11;margin-top:14px}
+.concept-branches details{position:relative;background:#170d1e;border:1px solid #54077B;border-radius:10px;margin-top:14px;padding:10px;overflow-wrap:anywhere}
+.concept-branches details:before{content:'';position:absolute;top:-15px;left:50%;height:14px;border-left:1px solid #D69F11}
+.concept-branches summary{cursor:pointer;color:#f1c660}

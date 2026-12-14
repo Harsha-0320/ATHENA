@@ -18,6 +18,18 @@ CURRICULUM = [
     ("SQL GROUP BY", ("SQL SELECT",), ("group by",), "Count students by department using SQL."),
     ("SQL JOIN", ("SQL SELECT",), ("joins", "sql joins", "inner join", "left join"), "Join students to departments and identify unmatched rows."),
     ("Java classes", (), ("java class",), "Create a Student class and instantiate two students."),
+    ("Java strings", ("Java classes",), ("java string", "string manipulation"), "Compare two strings by value and locate a substring."),
+    ("StringBuilder", ("Java strings",), ("string builder",), "Append three values and reverse the result."),
+    ("Regular expressions", ("Java strings",), ("regex", "pattern and matcher"), "Find all dates in a string and test an invalid date."),
+    ("Java collections", ("Java interfaces",), ("collections framework",), "Choose a List or Set for a set of student IDs and explain why."),
+    ("ArrayList", ("Java collections",), ("array list",), "Add and remove student names while preserving order."),
+    ("HashSet", ("Java collections",), ("hash set",), "Deduplicate IDs and compare the result with a List."),
+    ("ListIterator", ("ArrayList",), ("list iterator",), "Traverse a list in both directions."),
+    ("Stack", (), ("lifo",), "Trace push and pop operations on three values."),
+    ("Queue", (), ("fifo",), "Trace arrival and service order for three jobs."),
+    ("Breadth first search", ("Queue",), ("bfs", "breadth-first search"), "Trace the queue while visiting graph nodes by level."),
+    ("Depth first search", ("Stack",), ("dfs", "depth-first search"), "Trace the stack during graph traversal."),
+    ("SQL HAVING", ("SQL GROUP BY",), ("having clause",), "Keep departments with at least three students."),
     ("Java interfaces", ("Java classes",), ("java interface",), "Define a repository interface and implement it in memory."),
     ("Dependency injection", ("Java interfaces",), ("constructor injection",), "Pass a repository to a service through its constructor."),
     ("Spring Boot", ("Dependency injection",), ("springboot",), "Run a small Spring application and locate its entry point."),
@@ -71,7 +83,7 @@ def plan(goal, rows):
     candidates = [k for k,r in evidence.items() if r["category"] != "strong"]
     if not target and track:
         related = {"pandas": {"Series", "DataFrame", "Column selection", "Filtering", "GroupBy", "Aggregation", "dropna", "fillna", "Pandas merge"},
-                   "java": nx.ancestors(GRAPH,"JdbcTemplate") | {"JdbcTemplate","REST controller"},
+                   "java": nx.ancestors(GRAPH,"JdbcTemplate") | nx.descendants(GRAPH,"Java classes"),
                    "sql": {n for n in GRAPH if n.startswith("SQL ")}}
         target = next((k for k in candidates if k in related[track]), TRACKS[track])
     if target:

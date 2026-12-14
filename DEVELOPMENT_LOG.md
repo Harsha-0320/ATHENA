@@ -152,3 +152,12 @@ Linked local retrieval to curriculum prerequisites and labeled source excerpts. 
 
 ### 14 December 2026 · Composer uploads
 Added guest sessions, separate file handles, attachment selection, microphone icons and browser English OCR. Removed the privacy panel and retained explicit cloud opt-in. Backend 49 and frontend 33 tests passed. Production build and muted Chrome with mocked HTTP passed a two-TXT and generated PNG upload, OCR, file selection, removal and history check after fixing the English data filename.
+
+### 14 December 2026 · Follow-ups and chat layout
+Verified synthetic numbered module retrieval and duplicate suppression before narration, generator release and zero-source fallback. Backend 53 and frontend 33 tests passed. Vite built. Muted Chrome with mocked HTTP measured 841.8 and 561.2 CSS pixels without horizontal overflow. Original Java Programs PDF unavailable.
+
+### 14 December 2026 · Presentation Q&A
+Frontend 33 and backend 54 tests passed. Production build passed. Muted Chrome with synthetic microphone input and mocked transcription verified the examiner request and original chat restoration. Local model initially overstated difficulty adjustment. After narrowing project context the retest identified BKT and roadmap recommendations correctly. Four conversation tests passed after final tuning. No live microphone, listening or cloud evaluation.
+
+### 14 December 2026 · Semester 1 release candidate
+Removed Presentation Mode. Harsha reported working voice and text. Verified 57 backend and 34 frontend tests, pip check, Vite production build and muted Chrome with two simulated turns, saved tone, ordinary context, OCR, 60/40 layout and a generated concept diagram. Real MiniLM found paraphrases and rejected unrelated material. Disposable MySQL and FastAPI with local Qwen verified citations, gap detection, weak Stack prioritized in a fresh quiz, duplicate suppression, roadmap updates and persistence. Cloud services mocked. No live classroom audio, original Java PDF or accuracy benchmark.

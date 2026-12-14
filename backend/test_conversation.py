@@ -28,3 +28,11 @@ class ConversationTests(unittest.TestCase):
         messages=self.build(text)
         self.assertIn("calm",messages[0]["content"])
         self.assertEqual(messages[-1]["content"],text)
+
+    def test_examiner(self):
+        req = ChatRequest(message="How does ATHENA adapt to a learner?", preferences={
+            "identity": "Female", "tone": "Professional", "pace": "Medium"})
+        prompt = conversation(req, date.today())[0]["content"]
+        self.assertIn("examiner", prompt)
+        self.assertIn("Bayesian Knowledge Tracing", prompt)
+        self.assertNotIn("capstone", self.build("What is a compiler?")[0]["content"])

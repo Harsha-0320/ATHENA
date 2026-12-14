@@ -15,3 +15,4 @@ backend/models/faster-whisper-small.en/
 backend/models/faster-whisper-small/
 backend/models/nllb-trial/
 backend/models/voice-lab/
+backend/models/minilm/
