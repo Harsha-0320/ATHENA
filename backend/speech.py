@@ -1,5 +1,6 @@
 """Local transcription of bounded mono PCM. No recordings are saved."""
 import json
+from functools import lru_cache
 from typing import Literal
 from pathlib import Path
 from threading import Lock
@@ -126,3 +127,43 @@ async def activity(request: Request):
     if not audio or len(audio)%640:
         raise HTTPException(422, "Expected whole 20 ms frames.")
     return {"end":await run_in_threadpool(detected_end, bytes(audio))}
+
+
+@lru_cache(maxsize=1)
+def wake_model():
+    import vosk
+    vosk.SetLogLevel(-1)
+    return vosk.Model(str(LEGACY_PATH))
+
+
+def wake_command(audio):
+    import vosk
+    phrases = ["athena", "hey athena", "turn off athena", "athena turn off", "[unk]"]
+    decoder = vosk.KaldiRecognizer(wake_model(), RATE, json.dumps(phrases))
+    decoder.SetWords(True)
+    decoder.AcceptWaveform(audio)
+    result = json.loads(decoder.FinalResult())
+    text = result.get("text", "")
+    if text in phrases[2:4]:
+        return "off"
+    if text in phrases[:2] and result.get("result", [{}])[-1].get("conf", 0) >= .85:
+        return "wake"
+    return ""
+
+
+@router.post("/api/speech/wake")
+async def wake(request: Request):
+    audio = bytearray()
+    async for block in request.stream():
+        if len(audio)+len(block) > 160*640:
+            raise HTTPException(413, "Wake phrase too long.")
+        audio.extend(block)
+    if len(audio)%640:
+        raise HTTPException(422, "Expected whole 20 ms frames.")
+    try:
+        if not audio:
+            await run_in_threadpool(wake_model)
+            return {"command": ""}
+        return {"command": await run_in_threadpool(wake_command, bytes(audio))}
+    except Exception:
+        raise HTTPException(503, "Local wake model unavailable.") from None

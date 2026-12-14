@@ -33,7 +33,13 @@ def phonemes(language, text):
             if not part_ipa:
                 break
             pieces.append(" "+part_ipa.decode())
-    return "".join(pieces).strip().replace("ɬ","l").replace("ʲ","j").replace("ɚ","əɹ").replace("͡","").replace("\u200d","")
+    ipa = "".join(pieces).strip().replace("ɬ","l").replace("ʲ","j").replace("ɚ","əɹ").replace("͡","").replace("\u200d","")
+
+    # Kokoro has one token for the voiced J affricate. Keep other words intact.
+    if language == "en-us":
+        ipa = ipa.replace("dʒˈɑːvə", "ʤˈɑvə")
+    return ipa
+
 
 def load(path):
     opts=ort.SessionOptions()

@@ -120,3 +120,9 @@ Implemented an interactive purple and gold voice dial with activity indicators a
 
 ### Semester 1 release candidate · 14 December 2026
 Ordinary chat replaces Presentation Mode. Voice and text accepted by Harsha. Added local semantic retrieval, per-file follow-ups, expandable concept diagrams, weakness-prioritized short-answer assessment, explicit knowledge gaps and 32 curriculum topics. Broader evaluation, difficulty adjustment and screen understanding remain outside this release.
+
+### Semester 1 polish · 14 December 2026
+Added local upload inspection, no-prompt actions and Java speech hints for English voices.
+
+### Optional voice activation · 14 December 2026
+Implemented foreground wake and shutdown phrases with local Vosk. Manual mic preserved. Check room noise and recognition distance on the demonstration laptop.

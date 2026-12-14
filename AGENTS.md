@@ -48,3 +48,7 @@ Keep guest attachments isolated by a random session token. Verify multiple uploa
 Test repeated numbered lines across token boundaries, model release and source retention. Check other-module follow-ups per file and distinguish local general answers from cited excerpts.
 
 Verify ordinary chat retains saved tone, interruption and context across two mic turns. Use a guest session for public tests. Verify semantic paraphrases, irrelevant queries and per-upload isolation.
+
+Verify empty-composer file selection, one acknowledgment per batch and independent file switching. Check Java speech hints without changing the displayed text or JavaScript spelling.
+
+Keep wake listening opt-in and temporary. Verify track release, stale callback suppression, manual control and shutdown using synthetic audio and muted browser tests.

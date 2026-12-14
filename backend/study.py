@@ -59,6 +59,21 @@ def extract(raw, kind):
         raise HTTPException(422, "Use a readable PDF or UTF-8 TXT file.") from None
 
 
+def inspect_upload(chunks):
+    """Describe extracted text without sending file contents to a model."""
+    from roadmap import GRAPH
+    text = " ".join(c["text"] for c in chunks).casefold()
+    names = []
+    for name, data in GRAPH.nodes(data=True):
+        if any(re.search(r"(?<!\w)" + re.escape(alias) + r"(?!\w)", text)
+               for alias in data["aliases"]):
+            names.append(name)
+            if len(names) == 3:
+                break
+    return dict(pages=len({c["page"] for c in chunks}), topics=names,
+                sections=len({m.groups() for m in sections.finditer(text)}))
+
+
 @router.post("/upload")
 async def upload(request: Request, kind: str, key=Depends(attachment_session)):
     if kind not in ("pdf", "txt"):
@@ -69,12 +84,13 @@ async def upload(request: Request, kind: str, key=Depends(attachment_session)):
             raise HTTPException(413, "File exceeds 5 MB.")
         raw.extend(block)
     chunks = await run_in_threadpool(extract, raw, kind)
+    info = await run_in_threadpool(inspect_upload, chunks)
     uid = secrets.token_hex(16)
     with lock:
         documents[key, uid] = (chunks, {})
         if len(documents) > 12:
             documents.popitem(last=False)
-    return {"id": uid, "chunks": len(chunks)}
+    return {"id": uid, "chunks": len(chunks), "info": info}
 
 
 def forget(key):
@@ -116,7 +132,7 @@ overview_context = set("list show provide name identify key main important diffe
 def is_overview(question):
     if re.fullmatch(r"\s*what (?:does (?:it|this) (?:cover|contain)|is (?:it|this) about)[?!. ]*", question, re.I):
         return True
-    words = terms(question)
+    words = terms(question) - {"briefly"}
     if words & overview_words and not (words - overview_words - overview_context):
         return True
     return bool(re.search(r"\b(?:pdf|document|file|notes|material)\b", question, re.I)

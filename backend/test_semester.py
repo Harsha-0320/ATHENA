@@ -39,6 +39,10 @@ class SemesterTests(unittest.TestCase):
         self.assertNotIn(next(iter(skills)),str(gaps))
         self.assertEqual([x["name"] for x in plan("Learn BFS",[])["steps"]],["Queue","Breadth first search"])
 
+    def test_java_voice(self):
+        from neural_voice import phonemes
+        self.assertIn("ʤˈɑvə", phonemes("en-us","Learn Java Spring Boot."))
+
     def test_main_chat(self):
         req = ChatRequest(message="How does ATHENA adapt to a learner?")
         self.assertIn("two-sentence",conversation(req,date.today())[-1]["content"])

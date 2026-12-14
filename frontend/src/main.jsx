@@ -1,3 +1,5 @@
+import {standby,offPhrase} from './wake.js'
+import captureURL from './capture.js?url&no-inline'
 import {AthenaCore} from './AthenaCore.jsx'
 import {Learner} from './Learner.jsx'
 import {Practice} from './Practice.jsx'
@@ -53,6 +55,20 @@ function App(){
    setDoc(next)
    setNotice('')
    if(next&&!muted&&localVoice(saved))fetch(API+'/api/speech/prepare',{method:'POST'}).catch(()=>{})
+ }
+ function uploaded(batch){
+   const last=batch.at(-1)
+   const {topics=[],pages,sections}=last.info||{}
+   const found=topics.length?' I found references to '+topics.join(', ')+'.':
+     sections?' I found '+sections+' section heading'+(sections===1?'':'s')+'.':''
+   const status=batch.length>1?'I read '+batch.length+' files. The last file is selected.':
+     pages>1?'I extracted text from '+pages+' pages.':'I read the text in this file.'
+   const ask='What would you like me to do with it? I can summarize it, explain the key concepts, or suggest exam questions.'
+   const names=batch.map(f=>f.name).join(' · ')
+   setMessages(list=>[...list,{role:'You',text:names},
+     {role:'ATHENA · file ready',file:last.name,ready:last.id,text:status+found+(input.trim()?'': ' '+ask)}])
+   if(!input.trim()&&canSpeak())playEnglish(ask,saved)
+   requestAnimationFrame(()=>end.current?.scrollIntoView({block:'nearest'}))
  }
  const [memory,setMemory]=useState('')
  const [saving,setSaving]=useState(false)
@@ -124,7 +140,72 @@ function App(){
   const [muted,setMuted]=useState(()=>{
    try{return localStorage.getItem('athena-muted')==='true'}catch{return false}
  })
+ const wakeRef=useRef(null), live=useRef({})
+ const [hands,setHands]=useState('')
+ useEffect(()=>{if(!speaking&&wakeRef.current)wakeRef.current.quietUntil=Date.now()+600},[speaking])
+ function disableHands(reason='Hands-free off · Microphone released',keepReply=false){
+   const w=wakeRef.current
+   if(!w)return
+   wakeRef.current=null
+   clearTimeout(w.timer)
+   w.controller.abort()
+   const rec=recognition.current
+   if(rec){rec.cancelled=true;rec.stop?.();rec.release?.()}
+   if(!keepReply||w.greeting||rec)interrupt()
+   setHands('')
+   setNotice(reason)
+ }
+ function wakeEvent(command){
+   const w=wakeRef.current
+   if(!w)return
+   if(command==='off'){disableHands();return}
+   if(w.blocked()||w.greeting||document.hidden||Date.now()<(w.quietUntil||0))return
+   stopAudio()
+   w.greeting=true
+   setHands('Greeting')
+   const ready=()=>{
+     if(wakeRef.current!==w||!w.greeting)return
+     clearTimeout(w.timer)
+     w.greeting=false
+     setHands('Wake listening')
+     w.timer=setTimeout(()=>{
+       if(wakeRef.current===w&&!live.current.blocked()&&!document.hidden)live.current.mic()
+     },180)
+   }
+   if(muted){ready();return}
+   w.timer=setTimeout(()=>disableHands('Greeting failed. Check audio or try manual mic.'),12000)
+   playEnglish('How can I help you?',saved,ready)
+ }
+ live.current={mic,wakeEvent,blocked:()=>Boolean(settings||listening||busy||uploading||speaking||input.trim()||recognition.current)}
+ async function enableHands(){
+   if(wakeRef.current)return
+   stopAudio()
+   const w={controller:new AbortController(),blocked:()=>live.current.blocked()}
+   wakeRef.current=w
+   setHands('Starting')
+   setNotice('')
+   const fail=msg=>{if(wakeRef.current===w)disableHands(msg)}
+   try{
+     await standby(API,captureURL,w,cmd=>live.current.wakeEvent(cmd),fail)
+     if(wakeRef.current===w)setHands('Wake listening')
+   }catch(e){fail(e.name==='NotAllowedError'?'Allow microphone access to use hands-free.':e.message)}
+ }
+ useEffect(()=>{
+   const leave=()=>disableHands('Hands-free off · Re-enable when you return.',true)
+   const hide=()=>{if(document.hidden)leave()}
+   window.addEventListener('pagehide',leave)
+   document.addEventListener('visibilitychange',hide)
+   return ()=>{
+     window.removeEventListener('pagehide',leave)
+     document.removeEventListener('visibilitychange',hide)
+     wakeRef.current?.controller.abort()
+     clearTimeout(wakeRef.current?.timer)
+   }
+ },[])
  function stopAudio(){
+   const w=wakeRef.current
+   if(w)clearTimeout(w.timer)
+   if(w?.greeting){w.greeting=false;setHands("Wake listening")}
    activeAudio.current?.stop()
    activeAudio.current=null
    preview.stop()
@@ -136,13 +217,14 @@ function App(){
  }
  function canSpeak(){
    return !muted && !document.hidden && !navigator.webdriver &&
-     (navigator.userActivation?.isActive ?? true)
+     (wakeRef.current || (navigator.userActivation?.isActive ?? true))
  }
  useEffect(()=>{
    const key=e=>{
      if(e.key!=='Escape')return
+     if(wakeRef.current){disableHands();return}
      const mic=recognition.current
-     if(mic){mic.cancelled=true;mic.stop?.()}
+     if(mic){mic.cancelled=true;mic.stop?.();mic.release?.()}
      stopAudio()
    }
    const sync=e=>{
@@ -166,14 +248,14 @@ function App(){
      setPreviewStatus(message)
    },id)
  }
- function playEnglish(text,choice){
-   stopAudio()
+ function playEnglish(text,choice,finished){
+   if(!finished)stopAudio()
    const id=localVoice(choice)
-   if(!id)return preview.play(text,choice)
+   if(!id)return preview.play(text,choice,finished)
    try{
      const player=localPlayer('en',id)
      activeAudio.current=player
-     player.play(text,choice)
+     player.play(text,choice,finished)
    }catch{setPreviewStatus('Local voice unavailable in this browser.')}
  }
  useEffect(()=>{
@@ -278,7 +360,7 @@ function App(){
  async function mic(){
    if(listening){recognition.current?.stop?.();return}
    interrupt()
-   const session={}
+   const session={standby:wakeRef.current?.stream}
    recognition.current=session
    if(!input.trim()){
      session.audio=prepareNarration()
@@ -295,6 +377,7 @@ function App(){
        setNotice(message)
      },language)
      if(session.cancelled){setNotice('Voice command cancelled.');return}
+     if(offPhrase(text)){session.audio?.stop();setNotice('Microphone off.');disableHands();return}
      if(!input.trim()&&!document.hidden&&text.trim()&&(!session.audio||activeAudio.current===session.audio)){
        send(text,false,session)
      }else{
@@ -322,6 +405,7 @@ function App(){
  if(restoring)return <main className="center">Opening ATHENA…</main>
  return <>{restoreError&&!user&&<p role="alert" className="center">Could not check your saved sign-in. <button onClick={()=>{setRestoring(true);setRestoreError(false);setRetry(n=>n+1)}}>Retry sign-in</button></p>}<header><div className="brand">A T H E N A </div>{user&&<strong className="account-name">{user.username}</strong>}<button aria-pressed={muted} onClick={toggleMute}>{muted?"Unmute ATHENA":"Mute ATHENA"}</button><div className="status"><span className={online?'dot on':'dot'}/>{online?'Backend online':'Backend offline'}</div>{saved&&<button disabled={uploading||busy||listening||saving} onClick={()=>{
    stopAudio()
+   disableHands()
    setMemory(user?.memory||'')
    setPrefs(saved)
    setAllowOnline(cloudHelp)
@@ -329,6 +413,8 @@ function App(){
  }}>{settings?'Cancel':'Settings'}</button>}</header><main className={settings?'layout':'layout solo'}><section className="workspace"><div className="assistant-panel"><div className="eyebrow">ADAPTIVE INTELLIGENCE / ENGLISH</div><AthenaCore state={listening?(micReady?'listening':'thinking'):speaking?'speaking':busy?'thinking':'idle'} onMic={settings?undefined:mic} disabled={uploading||(listening&&!micReady)}/><h1>{settings?'Choose your ATHENA':user?'Welcome, '+user.username:'How may I assist you?'}</h1>
  {settings?<p className="muted center">Select a voice, tone and pace. Preview your choice before starting.</p>:<>
  <p className="center">{saved.identity} · {saved.pace} · {saved.tone}</p><p className="muted center">{listening?(micReady?'Listening':micOff?'Mic off · Transcribing':'Opening mic'):speaking?'Speaking':busy?'Responding':'Awaiting your command'} · {!online?'Backend offline':mode==='ai'?(cloudHelp?'Cloud help enabled':'Local AI ready'):mode==='diagnostic'?'Diagnostic mode':'Model unavailable'}</p>
+ <button type="button" aria-pressed={!!hands} disabled={!hands&&(busy||listening||uploading)} onClick={()=>hands?disableHands():enableHands()}>{hands?'Turn off hands-free':'Enable hands-free'}</button>
+ <p className="muted center tiny" role="status">{hands?(hands==='Starting'?'Opening microphone…':hands==='Greeting'?'Wait for the greeting…':listening?'Listening for your question':'Mic on · Say “Athena” to ask or “Turn off Athena” to disconnect.'):'Optional · Listens locally while this tab is visible.'}</p>
  {user&&<Learner key={user.username} api={API} user={user} revision={revision}/>}
  {doc&&<div className="selected-file">Studying {doc.name} · Local only
  {user&&<Practice onProgress={()=>setRevision(v=>v+1)} key={doc.id} api={API} user={user} doc={doc} locked={uploading||busy||listening||settings} stopAudio={stopAudio}/>}</div>}
@@ -340,9 +426,12 @@ function App(){
    const city=e.currentTarget.elements.city.value.trim()
    if(city)send((/tomorrow/i.test(messages[i-1]?.text)?'Weather tomorrow in ':'Weather in ')+city)
  }}><input name="city" aria-label="City for Open-Meteo" placeholder="City for Open-Meteo" maxLength={48} required/><button disabled={busy||listening||uploading}>Check weather</button></form>}</>}
+ {m.ready&&m.ready===doc?.id&&i===messages.length-1&&!input.trim()&&
+   <div className="attachments">{[['Summarize','Summarize the document'],['Explain concepts','Explain the main concepts in the document'],['Exam questions','Suggest priority exam questions from this document']].map(([label,question])=>
+     <button key={label} disabled={busy||uploading||listening} onClick={()=>send(question)}>{label}</button>)}</div>}
  {m.sources?.map((s,j)=><details key={j}><summary>Source · Page {s.page} · {s.topic?s.relation+' · '+s.topic:'Excerpt '+(j+1)}</summary><p>{s.text}</p></details>)}{m.limited&&!doc&&i===messages.length-1&&!busy&&<button className="primary" disabled={listening} onClick={()=>send(messages[i-1].text,true)}>Continue answer</button>}</article>)}<div ref={end} style={{height:1}}/></div>{away&&messages.length>0&&<button className="latest" onClick={()=>end.current?.scrollIntoView({block:"center"})}>Jump to latest ↓</button>}{messages.length>0&&<button disabled={uploading||busy||listening||saving} onClick={()=>{stopAudio();setCloudHelp(false);setHistory([]);setMessages([]);setInput('');setNotice('')}}>Clear conversation</button>}<form onSubmit={e=>{e.preventDefault();send()}} className="composer">
- <StudyFile api={API} auth={auth} files={files} setFiles={setFiles} doc={doc} select={selectFile} locked={busy||listening||settings} pending={uploading} setPending={setUploading}/>
- <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={busy||listening} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder="Enter a command…"/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</div>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
+ <StudyFile api={API} auth={auth} files={files} setFiles={setFiles} doc={doc} select={selectFile} onUploaded={uploaded} locked={busy||listening||settings} pending={uploading} setPending={setUploading}/>
+ <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={busy||listening||uploading} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder="Enter a command…"/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</div>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
  <button type="button" disabled={saving} aria-pressed={allowOnline} onClick={()=>setAllowOnline(v=>!v)}>{allowOnline?'Use local only':'Enable ChatGPT'}</button>
  <p className="muted tiny">{allowOnline?'Cloud selected':'Local only'} · ChatGPT receives selected messages and tone after saving. Files stay local. Weather sends the city to Open-Meteo.</p>
  </div>}<h2>Voice settings</h2>

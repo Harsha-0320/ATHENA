@@ -1,12 +1,13 @@
 ﻿import React,{useRef,useState} from 'react'
 
-export function StudyFile({api,auth,files,doc,select,setFiles,locked,pending,setPending}){
+export function StudyFile({api,auth,files,doc,select,onUploaded,setFiles,locked,pending,setPending}){
  const picker=useRef(null)
  const [error,setError]=useState('')
  async function update(batch,remove){
    setPending(true)
    setError('')
    let next=files
+   const addedFiles=[]
    try{
      for(const file of batch){
        let kind=file?.name.split('.').pop().toLowerCase()
@@ -25,7 +26,8 @@ export function StudyFile({api,auth,files,doc,select,setFiles,locked,pending,set
        const data=await res.json()
        if(!res.ok&&!(res.status===404&&remove))throw Error(typeof data.detail==='string'?data.detail:'File unavailable.')
        if(file){
-         const added={id:data.id,name:file.name}
+         const added={id:data.id,name:file.name,info:data.info}
+         addedFiles.push(added)
          next=[...next,added]
          select(added)
        }else{
@@ -35,7 +37,10 @@ export function StudyFile({api,auth,files,doc,select,setFiles,locked,pending,set
        setFiles(next)
      }
    }catch(e){setError(e.message)}
-   finally{setPending(false)}
+   finally{
+     setPending(false)
+     if(addedFiles.length)onUploaded(addedFiles)
+   }
  }
  const disabled=pending||locked
  return <>

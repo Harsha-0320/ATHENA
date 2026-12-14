@@ -161,3 +161,9 @@ Frontend 33 and backend 54 tests passed. Production build passed. Muted Chrome w
 
 ### 14 December 2026 · Semester 1 release candidate
 Removed Presentation Mode. Harsha reported working voice and text. Verified 57 backend and 34 frontend tests, pip check, Vite production build and muted Chrome with two simulated turns, saved tone, ordinary context, OCR, 60/40 layout and a generated concept diagram. Real MiniLM found paraphrases and rejected unrelated material. Disposable MySQL and FastAPI with local Qwen verified citations, gap detection, weak Stack prioritized in a fresh quiz, duplicate suppression, roadmap updates and persistence. Cloud services mocked. No live classroom audio, original Java PDF or accuracy benchmark.
+
+### 14 December 2026 · File-only uploads and Java speech
+58 backend and 35 frontend tests passed. Production build and muted Chrome with mocked HTTP verified an empty file prompt, Summarize, batch handling and removal after fixing the action placement. Offline Whisper recognized Java and Java Spring Boot in both local English voices at Medium. Browser pronunciation was checked at the utterance level only. No audible evaluation.
+
+### 14 December 2026 · Hands-free listening
+59 backend and 37 frontend tests passed. Vite built. Both local English voices triggered wake and shutdown on synthetic speech. Two unrelated phrases per voice were ignored. Muted Chrome with mocked media and HTTP verified greeting, question submission, both tracks stopped and no later wake requests. Live acoustic acceptance pending.

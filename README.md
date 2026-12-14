@@ -207,3 +207,12 @@ Run `.\backend\.venv\Scripts\python.exe backend\setup_search.py` once after inst
 For missing or weak keyword matches, the CPU encoder ranks excerpts by cosine similarity. The first semantic search indexes the current upload in RAM. Removal and eviction release its index. Results use a provisional 0.43 minimum similarity, retain up to three nearby matches and cite original pages. This is a local exact vector search without ChromaDB. Verify the excerpts, especially for ambiguous or long passages.
 
 New quizzes rank fresh evidence on weak terms ahead of unknown and strong terms. Existing quiz indices stay stable. Knowledge gaps flag low recall or a recent miss separately from untested prerequisites. Quiz grading supports short terms. Generated category lists with two to six distinct labeled bullets can become expandable concept diagrams. Diagram coverage depends on the answer structure.
+
+### Upload without a question
+Choose a file with +. The upload starts immediately. With an empty message ATHENA reports extracted text and asks what to do next. Choose Summarize, Explain concepts or Exam questions, or use voice. The last file in a batch is selected. File readiness is a local extraction status, not a generated summary.
+
+### Optional hands-free voice
+
+Open ATHENA on localhost, allow microphone access and select Enable hands-free. Leave the tab visible and the computer awake. With an empty composer and no active answer, say “Athena” or “Hey Athena” alone. Wait for the greeting, then ask one question. After three seconds of quiet, recording ends and wake listening continues. Muting silences responses, including the greeting.
+
+The microphone stays active while armed. Short candidate audio windows are checked in memory by local Vosk (backend/models/vosk-model-small-en-in-0.4). Wake detection does not use a cloud service. Submitted questions follow the same routing as the manual mic. A nearby person or TV could trigger it. Say “Turn off Athena” alone, press Escape or use the off button to release the mic. Check the browser mic indicator. Switching tabs, closing the page or opening Settings disables standby. Re-enable manually. The mic icon and circular dial still work independently.

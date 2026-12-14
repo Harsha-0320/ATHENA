@@ -145,7 +145,9 @@ class DiagnosticAPI(unittest.TestCase):
         with patch("accounts.database"), patch("accounts.identify",return_value=(1,)), patch("accounts.locked_profile",return_value={}), patch("mastery.record", return_value={"count":1}) as record, patch.object(app.state,"provider",Mock()) as model:
             model.generate.return_value = "fixture"
             uid = post("upload?kind=pdf",pdf.getvalue())["id"]
-            second = post("upload?kind=txt", b"Queue uses FIFO.")["id"]
+            attached = post("upload?kind=txt", b"Queue uses FIFO.")
+            self.assertEqual(attached["info"],dict(pages=1,topics=["Queue"],sections=0))
+            second = attached["id"]
             self.assertNotEqual(second, uid)
             guest = "Guest " + "a"*32
             other = "Guest " + "b"*32
@@ -414,6 +416,17 @@ class DiagnosticAPI(unittest.TestCase):
             with self.assertRaises(HTTPError) as error:
                 self.post(message="Java",language="mr")
             self.assertEqual(error.exception.code,503)
+
+    def test_wake_only_reports_control_events(self):
+        endpoint = self.url + "/api/speech/wake"
+        with patch("speech.wake_command",return_value="off") as detect:
+            with urlopen(Request(endpoint,data=bytes(640)),timeout=4) as response:
+                self.assertEqual(json.load(response), {"command":"off"})
+            for size,code in [(639,422),(161*640,413)]:
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(Request(endpoint,data=bytes(size)),timeout=4)
+                self.assertEqual(error.exception.code,code)
+            detect.assert_called_once()
 
     def test_prepare_english_without_audio(self):
         with patch("neural_voice.resources") as load, patch("neural_voice.render") as render:

@@ -36,7 +36,7 @@ export function createPreview(synth, Utterance, report) {
     const voices = synth.getVoices()
     const {voice, pitch, approximate} = chooseVoice(voices, prefs)
     function start(voice, retry = false) {
-      const u = new Utterance(text)
+      const u = new Utterance(text.replace(/\bJava\b/gi,'Jahvah'))
       current = u
       if (voice) {
         u.voice = voice

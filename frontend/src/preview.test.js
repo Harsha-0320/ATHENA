@@ -54,3 +54,11 @@ test('identity and pace apply to successive utterances',()=>{
   }
   stop()
 })
+
+test('browser speech hints Java without changing JavaScript',()=>{
+ const synth={getVoices:()=>[local],cancel(){},speak(u){this.value=u.text}}
+ const player=createPreview(synth,class{constructor(text){this.text=text}},()=>{})
+ player.play('Java Spring Boot and JavaScript',{identity:'Female'})
+ assert.equal(synth.value,'Jahvah Spring Boot and JavaScript')
+ player.stop()
+})

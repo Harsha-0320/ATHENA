@@ -20,9 +20,12 @@ export async function record(api, session, notify, language='en') {
   const transcript=earlyTranscript(parts=>decode(api,language,parts))
   try {
     await context.resume()
-    stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
+    stream = session.standby?.clone() ?? await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
+    session.release=()=>stream.getTracks().forEach(track=>track.stop())
+    if(session.cancelled)return ''
     fetch(api+'/api/transcribe/prepare',{method:'POST'}).catch(()=>{})
     await context.audioWorklet.addModule(captureURL)
+    if(session.cancelled)return ''
     node = new AudioWorkletNode(context,'athena-capture')
     context.createMediaStreamSource(stream).connect(node)
     node.connect(context.destination)
@@ -59,7 +62,7 @@ export async function record(api, session, notify, language='en') {
     await context.close()
   }
   if(session.cancelled)return ''
-  if(emptyTimeout||!lastSpeech) throw Error(emptyTimeout?'Mic turned off after 3 seconds without speech.':'No speech detected.')
+  if(emptyTimeout||!lastSpeech) throw Error(session.standby?'No speech detected. Say Athena to try again.':emptyTimeout?'Mic turned off after 3 seconds without speech.':'No speech detected.')
   if(chunks.length < 10) throw Error('Recording too short. Press Mic and speak before stopping.')
   notify('Mic off · Transcribing locally…')
   return transcript.finish(chunks,lastSpeech)
