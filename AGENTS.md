@@ -52,3 +52,7 @@ Verify ordinary chat retains saved tone, interruption and context across two mic
 Verify empty-composer file selection, one acknowledgment per batch and independent file switching. Check Java speech hints without changing the displayed text or JavaScript spelling.
 
 Keep wake listening opt-in and temporary. Verify track release, stale callback suppression, manual control and shutdown using synthetic audio and muted browser tests.
+
+For adaptive chat verify two disposable histories with the same request, opt-out, no untested-as-weak inference, no cloud calls for personalised lessons, progress greeting and graph navigation.
+
+Test page-labelled duplicate paragraphs across token splits without dropping distinct numbers or fenced code. Check drafts survive completion and interruption. Keep second-device tests on loopback through an approved tunnel.

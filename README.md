@@ -216,3 +216,19 @@ Choose a file with +. The upload starts immediately. With an empty message ATHEN
 Open ATHENA on localhost, allow microphone access and select Enable hands-free. Leave the tab visible and the computer awake. With an empty composer and no active answer, say “Athena” or “Hey Athena” alone. Wait for the greeting, then ask one question. After three seconds of quiet, recording ends and wake listening continues. Muting silences responses, including the greeting.
 
 The microphone stays active while armed. Short candidate audio windows are checked in memory by local Vosk (backend/models/vosk-model-small-en-in-0.4). Wake detection does not use a cloud service. Submitted questions follow the same routing as the manual mic. A nearby person or TV could trigger it. Say “Turn off Athena” alone, press Escape or use the off button to release the mic. Check the browser mic indicator. Switching tabs, closing the page or opening Settings disables standby. Re-enable manually. The mic icon and circular dial still work independently.
+
+### Evidence-based tutoring
+
+Sign in, open My learning profile & graph, set a goal such as Learn GroupBy and enable Remember quiz terms before practice. With saved term labels disabled, aggregate counts remain available and individual subjects do not drive chat. New labels are collected only on subsequent answers. Explicit sign-in can speak a progress greeting if sound is enabled. Automatic session restoration remains silent.
+
+In General chat, ask about a mapped topic or ask “What should I study next?” ATHENA looks up the authenticated account and ranks previously assessed concepts on the requested prerequisite path by estimated recall. The lowest estimate determines whether the tutor reviews a prerequisite, reinforces a skill or applies the target concept. Untested nodes remain visible and are excluded from this calculation. These are recall estimates from short-answer evidence. They cannot establish programming proficiency.
+
+Open Why this lesson? to inspect the evidence count, estimate and chosen activity. These lessons use the local model. The graph lets you select a topic and request a lesson when the composer is empty. Document chat stays scoped to the selected file. A generated response may still contain errors, even with the correct study decision.
+
+### Test the Windows-hosted build from a Mac
+
+Use two devices you control on a trusted network. Leave FastAPI running at 127.0.0.1:8000 and the Vite frontend at localhost:5173 on Windows. Enable Remote Login on the Mac under System Settings → General → Sharing and restrict access to your Mac user. Copy the username and address shown beside ssh.
+
+From the Windows project directory, run `node test-mac.mjs username@mac-address` with those values. Check the host fingerprint before accepting the first connection. Enter the Mac account password in the terminal if asked. Keep this terminal running. Open http://127.0.0.1:5173 in Chrome on the Mac. Use http://127.0.0.1:8000/api/health to check the backend. Both forwarded ports must be free on the Mac. Anyone with local access on the Mac may be able to use these forwarded services during the session.
+
+The Mac handles browser interaction and microphone permission. Windows runs the model and receives requests, including audio for local transcription and uploaded study material. Start with a guest session and synthetic notes. To finish, press Ctrl+C in the Windows tunnel terminal and turn off Remote Login if it was previously off. No public server bind is required. The optional --check argument only prints resolved forwarding settings.

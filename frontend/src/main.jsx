@@ -97,6 +97,7 @@ function App(){
    setGuest(crypto.randomUUID().replaceAll('-',''))
    setRestoreError(false)
    setUser(next)
+   setRevision(0)
    setMemory(next?.memory||'')
    setHistory([])
    setMessages([])
@@ -267,7 +268,7 @@ function App(){
    pendingWelcome.current=false
    if(!canSpeak())return
    const name=user.username.replace(/_+/g,' ').trim() || user.username
-   playEnglish('Welcome, '+name+'. How may I help you today?',saved)
+   playEnglish('Welcome, '+name+'. '+(user.progress?user.progress+' ':'')+'How may I help you today?',saved)
  },[user,saved,settings,preview,muted])
  function interrupt(){
    stopAudio()
@@ -308,22 +309,27 @@ function App(){
    activeAudio.current=audio
    if(!resume)setInput('')
    if(!resume)setMessages(list=>[...list,{role:'You',text},{role:'ATHENA',text:'Thinking…'}])
-   const show=(reply,role='ATHENA',limited=false,source='Local',sources=[],city=false)=>setMessages(m=>[...m.slice(0,-1),{role,text:prefix+reply,limited,source,sources,city,file:doc?.name,fileId:doc?.id,topicRequest:studyRequest?.previous&&/\b(other|remaining|next|more|it|those|them|that)\b/i.test(text)?studyRequest.previous:text}])
+   const show=(reply,role='ATHENA',limited=false,source='Local',sources=[],city=false,lesson=null)=>setMessages(m=>[...m.slice(0,-1),{role,text:prefix+reply,limited,source,sources,city,lesson,file:doc?.name,fileId:doc?.id,topicRequest:studyRequest?.previous&&/\b(other|remaining|next|more|it|those|them|that)\b/i.test(text)?studyRequest.previous:text}])
    const controller=new AbortController()
    request.current=controller
    const timeout=setTimeout(()=>controller.abort(),300000)
    let complete=false
    try{
      const r=await fetch(API+(doc?'/api/study/'+doc.id+'/ask':'/api/chat'),{
-       method:'POST',headers:{'Content-Type':'application/json',...(doc?{Authorization:auth}:{})},
+       method:'POST',headers:{'Content-Type':'application/json',...((user||doc)?{Authorization:auth}:{})},
        body:JSON.stringify(doc?studyRequest:{message:text,language,provider:cloudHelp&&!resume?'auto':'local',preferences:saved,history:resume?history.slice(0,-1):history,continuation:prefix.slice(-12000),stream:true,learning_note:user?.memory||''}),
        signal:controller.signal
      })
      const fallback=r.headers.get('X-Athena-Fallback')==='local'
      if(fallback&&request.current===controller)setNotice('Cloud unavailable. Answering locally.')
+     let painted=-Infinity
      const data=await readReply(r,reply=>{
        if(request.current!==controller)return
-       show(reply,'ATHENA',false,doc?'Local · checking sources':'Local')
+       const now=performance.now()
+       if(now-painted>=65){
+         show(reply,'ATHENA',false,doc?'Local · checking sources':'Local')
+         painted=now
+       }
        audio?.push(reply)
      })
      if(request.current!==controller)return
@@ -332,13 +338,13 @@ function App(){
        return
      }
      if(doc&&data.source==='General knowledge · local')setNotice('No matching file excerpt. Answered from general knowledge.')
-     if(data.repeated)setNotice('Stopped a repeated list item. The distinct items are shown above.')
+     if(data.repeated)setNotice('Stopped repeated content. The earlier explanation is preserved.')
      if(data.fallback)setNotice('Cloud unavailable. Answering locally.')
      const weather=data.mode==='weather'
      const ai=data.mode==='ai'
      const clock=data.mode==='clock'
      if(doc&&data.limited)setNotice("Answer reached the model limit. Ask about the remaining points separately.")
-     show(data.reply,weather?'ATHENA · Weather':ai?'ATHENA':data.mode==='retrieval'?'ATHENA · document search':clock?'ATHENA · local clock':'ATHENA · diagnostic',!doc&&data.limited,ai?data.source:null,data.sources,data.needs_city)
+     show(data.reply,weather?'ATHENA · Weather':ai?'ATHENA':data.mode==='retrieval'?'ATHENA · document search':clock?'ATHENA · local clock':'ATHENA · diagnostic',!doc&&data.limited,ai?data.source:null,data.sources,data.needs_city,data.lesson)
      if(!doc&&(ai||clock))setHistory(h=>[...(resume?h.slice(0,-1):h),{question:text,answer:(prefix+data.reply).slice(-12000)}].slice(-6))
      complete=true
      audio?.push(data.reply,true)
@@ -349,7 +355,7 @@ function App(){
      if(!complete&&request.current===controller){
        audio?.stop()
        setMessages(messages)
-       if(!resume)setInput(text)
+       if(!resume)setInput(draft=>draft||text)
      }
      clearTimeout(timeout)
      if(request.current===controller){request.current=null;setBusy(false)}
@@ -415,7 +421,8 @@ function App(){
  <p className="center">{saved.identity} · {saved.pace} · {saved.tone}</p><p className="muted center">{listening?(micReady?'Listening':micOff?'Mic off · Transcribing':'Opening mic'):speaking?'Speaking':busy?'Responding':'Awaiting your command'} · {!online?'Backend offline':mode==='ai'?(cloudHelp?'Cloud help enabled':'Local AI ready'):mode==='diagnostic'?'Diagnostic mode':'Model unavailable'}</p>
  <button type="button" aria-pressed={!!hands} disabled={!hands&&(busy||listening||uploading)} onClick={()=>hands?disableHands():enableHands()}>{hands?'Turn off hands-free':'Enable hands-free'}</button>
  <p className="muted center tiny" role="status">{hands?(hands==='Starting'?'Opening microphone…':hands==='Greeting'?'Wait for the greeting…':listening?'Listening for your question':'Mic on · Say “Athena” to ask or “Turn off Athena” to disconnect.'):'Optional · Listens locally while this tab is visible.'}</p>
- {user&&<Learner key={user.username} api={API} user={user} revision={revision}/>}
+ {user?.progress&&revision===0&&messages.length===0&&<p className="center">{user.progress}</p>}
+ {user&&<Learner onProfileChange={()=>setRevision(v=>v+1)} onTeach={!doc&&!busy&&!listening&&!uploading&&!input.trim()?topic=>send('Teach me '+topic+' with an example.'):null} key={user.username} api={API} user={user} revision={revision}/>}
  {doc&&<div className="selected-file">Studying {doc.name} · Local only
  {user&&<Practice onProgress={()=>setRevision(v=>v+1)} key={doc.id} api={API} user={user} doc={doc} locked={uploading||busy||listening||settings} stopAudio={stopAudio}/>}</div>}
  </>}</div>
@@ -426,12 +433,15 @@ function App(){
    const city=e.currentTarget.elements.city.value.trim()
    if(city)send((/tomorrow/i.test(messages[i-1]?.text)?'Weather tomorrow in ':'Weather in ')+city)
  }}><input name="city" aria-label="City for Open-Meteo" placeholder="City for Open-Meteo" maxLength={48} required/><button disabled={busy||listening||uploading}>Check weather</button></form>}</>}
+ {m.lesson&&<details className="lesson-proof"><summary>Why this lesson? · {m.lesson.topic}</summary>
+ <p>{m.lesson.percent}% estimated recall from {m.lesson.count} distinct {m.lesson.count===1?'passage':'passages'}. {m.lesson.target!==m.lesson.topic&&m.lesson.topic+' is a prerequisite for '+m.lesson.target+'. '}{m.lesson.state==='review'?'Start with a worked example.':m.lesson.state==='strong'?'Apply the idea in a harder example.':'Reinforce it with fresh practice.'}</p>
+ <strong>Try this</strong><p>{m.lesson.task}</p></details>}
  {m.ready&&m.ready===doc?.id&&i===messages.length-1&&!input.trim()&&
    <div className="attachments">{[['Summarize','Summarize the document'],['Explain concepts','Explain the main concepts in the document'],['Exam questions','Suggest priority exam questions from this document']].map(([label,question])=>
      <button key={label} disabled={busy||uploading||listening} onClick={()=>send(question)}>{label}</button>)}</div>}
  {m.sources?.map((s,j)=><details key={j}><summary>Source · Page {s.page} · {s.topic?s.relation+' · '+s.topic:'Excerpt '+(j+1)}</summary><p>{s.text}</p></details>)}{m.limited&&!doc&&i===messages.length-1&&!busy&&<button className="primary" disabled={listening} onClick={()=>send(messages[i-1].text,true)}>Continue answer</button>}</article>)}<div ref={end} style={{height:1}}/></div>{away&&messages.length>0&&<button className="latest" onClick={()=>end.current?.scrollIntoView({block:"center"})}>Jump to latest ↓</button>}{messages.length>0&&<button disabled={uploading||busy||listening||saving} onClick={()=>{stopAudio();setCloudHelp(false);setHistory([]);setMessages([]);setInput('');setNotice('')}}>Clear conversation</button>}<form onSubmit={e=>{e.preventDefault();send()}} className="composer">
  <StudyFile api={API} auth={auth} files={files} setFiles={setFiles} doc={doc} select={selectFile} onUploaded={uploaded} locked={busy||listening||settings} pending={uploading} setPending={setUploading}/>
- <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={busy||listening||uploading} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder="Enter a command…"/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</div>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
+ <button type="button" className="composer-icon" aria-pressed={listening} disabled={uploading||(listening&&!micReady)} onClick={mic} title="Voice commands send after 3 seconds of silence. Escape cancels." aria-label="Toggle microphone"><svg viewBox="0 0 24 24" aria-hidden="true">{listening?<rect x="5" y="5" width="14" height="14" rx="3" fill="currentColor"/>:<><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M9 22h6"/></>}</svg></button><input disabled={listening||uploading} aria-label="Message" value={input} onChange={e=>setInput(e.target.value)} placeholder={busy?"Draft your next question…":"Enter a command…"}/>{busy?<button type="button" className="primary" onClick={interrupt}>Stop reply</button>:<button className="primary" disabled={uploading||listening||!input.trim()}>Send</button>}</form><p role="status" className="muted">{notice}</p><p role="status">{previewStatus}</p>{(previewStatus||(busy&&!muted))&&<button onClick={stopAudio}>Stop audio</button>}</div>}</section>{settings&&<aside><div className="eyebrow">PERSONALITY ENGINE</div><Account api={API} user={user} change={changeAccount} memory={memory} setMemory={setMemory} locked={saving}/>{!doc&&<div className="cloud-help">
  <button type="button" disabled={saving} aria-pressed={allowOnline} onClick={()=>setAllowOnline(v=>!v)}>{allowOnline?'Use local only':'Enable ChatGPT'}</button>
  <p className="muted tiny">{allowOnline?'Cloud selected':'Local only'} · ChatGPT receives selected messages and tone after saving. Files stay local. Weather sends the city to Open-Meteo.</p>
  </div>}<h2>Voice settings</h2>

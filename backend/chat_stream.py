@@ -17,11 +17,19 @@ class ChatStream(StreamingResponse):
             self.events.close()
 
 
+def line_key(line):
+    # Ignore numbering and page labels, but keep numbers/operators inside the answer.
+    body = re.sub(r"^\s*(?:[*#]+\s*)?(?:(?:\d+[.)]|[-*•+])\s*)?", "", line)
+    body = re.sub(r"^\s*\[?page\s+\d+\]?\s*[:.\-–—]?\s*", "", body, flags=re.I)
+    return " ".join(body.replace("**", "").casefold().split())
+
+
 def guarded(tokens):
-    """Hold only candidate list lines until they can be checked before narration."""
+    """Stream new lines immediately. Hold a possible duplicate only while it matches."""
     seen = set()
-    pending = ""
-    passthrough = fenced = False
+    line = ""
+    sent = 0
+    fenced = False
     iterator = iter(tokens)
     while True:
         try:
@@ -29,32 +37,36 @@ def guarded(tokens):
             done = False
         except StopIteration as end:
             block, done, reason = "", True, end.value
-        for part in (block.splitlines(True) if not done else [block]):
-            pending += part
-            complete = done or part.endswith("\n")
-            if not complete and not passthrough:
-                if len(pending) < 2048 and re.match(r"^\s*(?:$|[\d*#•+\x60~-])", pending):
-                    continue
-                passthrough = True
-            if complete and not passthrough:
-                if pending.lstrip().startswith(("\x60\x60\x60", "~~~")):
-                    fenced = not fenced
-                item = re.match(r"^\s*[*#]*\s*(?:\d+[.)]|[-*•+])\s*(.*)", pending)
-                if item and not fenced:
-                    key = " ".join(re.findall(r"\w+", item[1].casefold()))
+        for part in (block.splitlines(True) if not done else [""]):
+            line += part
+            complete = done or part.endswith(("\n", "\r"))
+            marker = line.lstrip().startswith(("\x60\x60\x60", "~~~"))
+            if not fenced and not marker:
+                key = line_key(line)
+                if complete:
                     if len(key) >= 32:
                         if key in seen:
                             return "repeat"
                         seen.add(key)
-            if pending:
-                yield pending
-            pending = ""
-            passthrough = not complete
+                elif not sent:
+                    # The label itself can arrive one token at a time.
+                    prefix = line.lstrip(" \t[*#-+•").casefold()
+                    label = not prefix or prefix[0].isdigit() or "page".startswith(prefix.strip())
+                    if len(line) < 2048 and ((label and len(prefix) < 6) or
+                            any(old.startswith(key.rstrip("*")) for old in seen)):
+                        continue
+            if len(line) > sent:
+                yield line[sent:]
+                sent = len(line)
+            if complete:
+                if marker:
+                    fenced = not fenced
+                line, sent = "", 0
         if done:
             return reason
 
 
-def stream_reply(provider, messages, sources=None):
+def stream_reply(provider, messages, sources=None, lesson=None):
     try:
         produced = False
         tokens = provider.stream(messages)
@@ -75,7 +87,10 @@ def stream_reply(provider, messages, sources=None):
         if not produced:
             raise ValueError
         if repeated:
-            yield json.dumps(dict(done=True, repeated=True, sources=sources, source="Document · local" if sources else ("Local" if sources is None else "General knowledge · local"))) + "\n"
+            yield json.dumps(dict(done=True, repeated=True, lesson=lesson, sources=sources, source="Document · local" if sources else ("Local" if sources is None else "General knowledge · local"))) + "\n"
+            return
+        if lesson:
+            yield json.dumps(dict(done=True, limited=limited, lesson=lesson, source="Local")) + "\n"
             return
         if sources is not None:
             yield json.dumps({"done": True, "sources": sources, "source": "Document · local" if sources else "General knowledge · local", "limited": limited}) + "\n"

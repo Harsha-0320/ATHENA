@@ -4,7 +4,7 @@ import {accountRequest} from './Account.jsx'
 
 const groups=[['review','Review first'],['practice','Keep practising'],['strong','Stronger recall']]
 
-export function Learner({api,user,revision}){
+export function Learner({api,user,revision,onTeach,onProfileChange}){
  const [open,setOpen]=useState(false)
  const [data,setData]=useState(null)
  const [goal,setGoal]=useState('')
@@ -30,12 +30,13 @@ export function Learner({api,user,revision}){
      const result=await accountRequest(api,'learner/settings',{goal,remember},user.token)
      setData(result)
      setGoal(result.goal)
+     onProfileChange?.()
      setStatus('Learning profile saved.')
    }catch(err){setError(err.message)}
    finally{setSaving(false)}
  }
  return <section className="learner">
- <button aria-expanded={open} onClick={()=>{setOpen(!open);setError('')}}>{open?'Close learning profile':'My learning profile'}</button>
+ <button aria-expanded={open} onClick={()=>{setOpen(!open);setError('')}}>{open?'Close learning profile':'My learning profile & graph'}</button>
  {open&&<div className="twin">
  <strong className="eyebrow">DIGITAL TWIN · {user.username}</strong>
  {error&&<p role="alert">{error}</p>}
@@ -45,13 +46,13 @@ export function Learner({api,user,revision}){
  <label>My learning goal
  <input type="text" value={goal} maxLength={180} disabled={saving} placeholder="What would you like to learn?" onChange={e=>setGoal(e.target.value)}/></label>
  <label><input type="checkbox" checked={remember} disabled={saving} onChange={e=>setRemember(e.target.checked)}/> Remember quiz terms in my local account</label>
- <p className="muted tiny">Enabled terms are saved when you answer. Turning this off and saving removes stored names. Numbered estimates remain.</p>
+ <p className="muted tiny">Saved terms guide local lessons and progress greetings. Turning this off and saving removes stored names. Numbered estimates remain.</p>
  <button type="submit" disabled={saving}>{saving?'Saving…':'Save profile'}</button> <span role="status">{status}</span>
  </form>
  {!!data.gaps?.length&&<section><h3>Knowledge gaps to check</h3>
  {data.gaps.slice(0,5).map((gap,i)=><p key={i}>{gap.name} · {gap.reason} · {Math.round(gap.probability*100)}% estimated recall</p>)}
  <small>Try a new example for the first concept. Repeating an identical passage does not change recall.</small></section>}
- <Roadmap key={JSON.stringify(data.roadmap)} plan={data.roadmap}/>
+ <Roadmap key={JSON.stringify(data.roadmap)} plan={data.roadmap} onTeach={onTeach}/>
  {!data.total?<p>Upload a document and answer a quiz question to start tracking recall.</p>:<>
  <h3>{data.concepts.length} {data.concepts.length===1?'concept':'concepts'} · {data.total} counted {data.total===1?'answer':'answers'}</h3>
  <p className="muted">Review estimates below 50%. Stronger recall needs 80% or more across at least two passages. These estimates measure term recall.</p>

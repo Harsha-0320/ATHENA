@@ -99,3 +99,16 @@ button.athena-core:hover,button.athena-core:focus-visible{background-color:#5407
 .concept-branches details{position:relative;background:#170d1e;border:1px solid #54077B;border-radius:10px;margin-top:14px;padding:10px;overflow-wrap:anywhere}
 .concept-branches details:before{content:'';position:absolute;top:-15px;left:50%;height:14px;border-left:1px solid #D69F11}
 .concept-branches summary{cursor:pointer;color:#f1c660}
+
+.learner{width:100%;min-width:0}
+.knowledge{position:relative;display:grid;gap:36px;padding-left:14px}
+.knowledge svg{position:absolute;inset:0;pointer-events:none}
+.knowledge .road-level{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin:0}
+.knowledge button{min-width:0;overflow-wrap:anywhere}
+.road-task button{display:block;margin-bottom:8px}
+.lesson-proof{border-top:1px solid #543361;margin-top:12px;padding-top:10px;white-space:normal}
+.lesson-proof summary{color:#efce79;cursor:pointer}
+
+.chat-panel>.composer{position:sticky;bottom:8px;z-index:3;box-shadow:0 6px 16px #000a}
+.chat-panel>.latest{bottom:150px}
+.chat-panel>.conversation{scroll-margin-bottom:140px}

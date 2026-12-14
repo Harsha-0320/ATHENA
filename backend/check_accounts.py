@@ -120,7 +120,28 @@ def check_browser_session():
             assert restored["preferences"] == prefs
             if demo:
                 assert post("learner",{},restored["token"])["total"] == 4
+                assert "practised" in restored["progress"]
                 print("Progress retained after sign-in")
+                question = dict(message="Teach me GroupBy in two sentences.")
+                strong = post("../chat", question, restored["token"])
+                assert strong["lesson"]["state"] == "strong"
+                post("logout",{},restored["token"])
+                second = post("register",dict(username="review_user", password=secrets.token_urlsafe()))
+                key = second["token"]
+                assert not second["progress"]
+                post("learner/settings",dict(goal="Learn GroupBy",remember=True),key)
+                uid = post("../study/upload?kind=txt", b"A DataFrame organizes records into rows and columns.",key)["id"]
+                post("../study/"+uid+"/practice",{},key)
+                post("../study/"+uid+"/check",dict(index=0,answer="Queue"),key)
+                review = post("../chat",question,key)
+                assert review["lesson"]["state"] == "review"
+                assert "DataFrame" in post("session",{})["progress"]
+                assert strong["lesson"]["task"] != review["lesson"]["task"]
+                for result in [strong,review]:
+                    print(result["lesson"],result["reply"][:400],flush=True)
+                post("learner/settings",dict(goal="",remember=False),key)
+                assert "DataFrame" not in post("session",{})["progress"]
+                post("logout",{},key)
             print("HTTP cookie restore, saved personality, CORS and sign-out passed")
         finally:
             server.should_exit = True

@@ -20,10 +20,25 @@ class FollowupTests(unittest.TestCase):
         provider = Mock()
         provider.stream.return_value = tokens()
         events = list(map(json.loads, stream_reply(provider, [], [{"page": 1}])))
-        self.assertEqual(events[0]["text"], "8. "+item+"\n")
-        self.assertTrue(events[1]["repeated"])
-        self.assertEqual(events[1]["sources"], [{"page": 1}])
+        self.assertEqual("".join(e.get("text","") for e in events), "8. "+item+"\n")
+        self.assertTrue(events[-1]["repeated"])
+        self.assertEqual(events[-1]["sources"], [{"page": 1}])
         self.assertTrue(released)
+
+    def test_page_loop_before_narration(self):
+        body = "The controller has getProduct() and addProduct(). It returns the selected product."
+        for label in ["Page 2: ", "Page 1: ", "**Page 3:** ", "[Page 12] "]:
+            provider = Mock()
+            provider.stream.return_value = iter("Page 1: " + body + "\n" + label + body + "\n")
+            events = list(map(json.loads, stream_reply(provider, [], [{"page":1}])))
+            self.assertEqual("".join(e.get("text","") for e in events), "Page 1: " + body + "\n")
+            self.assertTrue(events[-1]["repeated"])
+            self.assertEqual(events[-1]["sources"], [{"page":1}])
+
+    def test_same_prefix_and_code(self):
+        line = "The controller has getProduct() and addProduct()."
+        text = f"Page 1: {line} Status 200\nPage 2: {line} Status 201\n~~~\n{line}\n{line}\n~~~"
+        self.assertEqual("".join(guarded(iter(text))), text)
 
     def test_distinct_questions(self):
         text = "1. Write a program to count letters in a string.\n2. Write a program to count words in a string."

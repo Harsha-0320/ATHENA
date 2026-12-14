@@ -103,3 +103,11 @@ test('long opening clause starts before the next phrase and preserves its first 
  audio.push(first+' compare the scores.',true)
  assert.deepEqual(samples,[first,'compare the scores.'])
 })
+
+test('streamed adaptive lesson keeps server evidence outside speech',async()=>{
+ const lesson={topic:'DataFrame',target:'GroupBy',percent:15,count:1,state:'review'}
+ const spoken=[]
+ const data=await readReply(response('{"text":"Lesson."}\n',JSON.stringify({done:true,lesson})+'\n'),text=>spoken.push(text))
+ assert.deepEqual(data.lesson,lesson)
+ assert.deepEqual(spoken,['Lesson.'])
+})

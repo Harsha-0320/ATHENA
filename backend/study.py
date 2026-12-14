@@ -245,7 +245,7 @@ def study_context(chunks, body):
         hits = retrieve(chunks, previous) or hits
     if previous and not hits and body.last_pages and not more:
         hits = [c for c in chunks if c["page"] in body.last_pages][:3]
-    if not hits or (len(terms(q)) >= 4 and not previous and
+    if not hits or (not is_overview(q) and len(terms(q)) >= 4 and not previous and
                     len(terms(hits[0]["text"]) & terms(q)) < 2 and not hits[0].get("topic")):
         try:
             hits = semantic.search(chunks, q) or hits
@@ -277,7 +277,7 @@ def ask(uid: str, body: Question, request: Request, key=Depends(attachment_sessi
         raise HTTPException(503, "Document answers require the local model.")
     context = "\n".join(f"[Page {s['page']}] {s['text']}" for s in sources)
     guidance = (" Give a concise numbered overview of distinct concepts shown in the excerpts. "
-                "Explain each briefly with its page number. State that coverage is sampled."
+                "Use one sentence per concept with an inline page citation. Skip names, roll numbers and repeated headers. Never append page-by-page recaps. State that coverage is sampled."
                 if is_overview(body.message) else "")
     if re.search(r"\b(types of|components of|compare|differences between|classification|categories of)\b",body.message,re.I):
         guidance += " Use short bullets of the form '- Concept: explanation' for distinct supported categories."

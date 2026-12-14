@@ -82,7 +82,8 @@ PATH = "/api/account"
 def public_account(row, token):
     prefs = json.loads(row[2]) if row[2] else {}
     public = {k:v for k,v in prefs.items() if not k.startswith("_")}
-    return dict(username=row[1], token=token, preferences=public or None, memory=row[3] or "")
+    from coaching import summary
+    return dict(username=row[1], token=token, preferences=public or None, memory=row[3] or "", progress=summary(prefs))
 
 
 def remember(result, response):

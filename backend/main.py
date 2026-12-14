@@ -14,6 +14,9 @@ import weather
 import study
 import practice
 import learner
+import coaching
+from typing import Annotated
+from fastapi import Header
 from brain import asks_local_date, Busy, TooLong, conversation, load_provider
 
 
@@ -87,7 +90,7 @@ def health():
 
 
 @app.post('/api/chat')
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, authorization: Annotated[str | None, Header()] = None):
     if request.language == "en" and not request.continuation:
         forecast = weather.answer(request.message)
         if forecast:
@@ -107,7 +110,10 @@ def chat(request: ChatRequest):
     if request.provider != "local" and (request.language != "en" or request.continuation):
         raise HTTPException(422, "Choose Local for this request.")
     fallback = False
-    if cloud_tutor.route(request.provider, request.message, bool(request.history)) == "cloud":
+    lesson = None
+    if authorization and request.language == "en" and not request.continuation and request.provider != "cloud":
+        lesson = coaching.for_account(authorization, request.message)
+    if not lesson and cloud_tutor.route(request.provider, request.message, bool(request.history)) == "cloud":
         try:
             answer = cloud_tutor.generate(request.message, request.preferences.tone)
             return {"mode": "ai", "source": "Cloud", "reply": answer}
@@ -129,10 +135,12 @@ def chat(request: ChatRequest):
         except Exception:
             raise HTTPException(503, "Translation unavailable. Check the local translation model.") from None
     messages = conversation(request, today)
+    if lesson:
+        messages[-1]["content"] += "\n\n" + coaching.instruction(lesson)
     if request.continuation:
         messages.append({"role": "assistant", "content": request.continuation})
     if request.stream and hasattr(provider, "stream"):
-        response = ChatStream(stream_reply(provider, messages))
+        response = ChatStream(stream_reply(provider, messages, lesson=lesson))
         if fallback:
             response.headers["X-Athena-Fallback"] = "local"
         return response
@@ -146,4 +154,4 @@ def chat(request: ChatRequest):
         raise HTTPException(413, "Please shorten your message to fit the local model.")
     except Exception:
         raise HTTPException(502, "Generation failed. Please retry.") from None
-    return {"mode": "ai", "reply": reply, **({"fallback": True} if fallback else {})}
+    return {"mode": "ai", "reply": reply, **({"lesson":lesson} if lesson else {}), **({"fallback": True} if fallback else {})}

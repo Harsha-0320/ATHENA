@@ -126,3 +126,9 @@ Added local upload inspection, no-prompt actions and Java speech hints for Engli
 
 ### Optional voice activation · 14 December 2026
 Implemented foreground wake and shutdown phrases with local Vosk. Manual mic preserved. Check room noise and recognition distance on the demonstration laptop.
+
+### Semester 1 · Evidence-based tutoring
+Linked assessed prerequisite recall to local lesson selection, progress greetings and an interactive graph. Retain the distinction between term recall and demonstrated programming ability.
+
+### Semester 1 usability · 14 December 2026
+Drafting during generation and matching repeated page-labelled lines verified. Windows-to-Mac forwarding helper configured. Physical Mac browser and microphone tests pending.

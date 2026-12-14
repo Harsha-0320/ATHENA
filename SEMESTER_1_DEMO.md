@@ -53,3 +53,11 @@ Use ordinary chat. Start a fresh guest session before projecting personal conten
 ### Semantic search and adaptation
 
 Upload a TXT containing “The customer can get a refund within fourteen days of purchase.” Ask “How long do buyers have to get their money back?” Verify the cited passage. Try “Volcanoes?” and verify there is no file citation. For a repeatable assessment check, the semester integration command uses disposable accounts to verify a missed Stack question changes the next quiz order. Run it before the demonstration.
+
+## Same question, different evidence
+
+Run the semester integration check above. It creates two temporary learners and asks both “Teach me GroupBy in two sentences.” One learner has two correct DataFrame answers on distinct passages. The other has one missed DataFrame question. Check that the output shows different task selections and recall estimates. These are synthetic histories and do not measure learning gains.
+
+For a live walkthrough, sign in and save Learn GroupBy with term retention enabled before taking a quiz. Upload notes that define DataFrame and complete a scored attempt. Return to General chat. Open My learning profile & graph, follow DataFrame → Column selection → GroupBy, then select GroupBy and choose Teach me GroupBy. Expand Why this lesson? to show the recorded evidence. A retry on the same passage must leave the estimate unchanged. Sign out and sign in to demonstrate the progress greeting.
+
+The quiz result updates a probability. The graph identifies which prerequisites matter. Python selects the activity and the local model explains it. Compare the decision and the generated explanation separately.

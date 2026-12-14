@@ -167,3 +167,9 @@ Removed Presentation Mode. Harsha reported working voice and text. Verified 57 b
 
 ### 14 December 2026 · Hands-free listening
 59 backend and 37 frontend tests passed. Vite built. Both local English voices triggered wake and shutdown on synthetic speech. Two unrelated phrases per voice were ignored. Muted Chrome with mocked media and HTTP verified greeting, question submission, both tracks stopped and no later wake requests. Live acoustic acceptance pending.
+
+### 14 December 2026 · Explainable personalised lessons
+62 backend and 38 frontend tests passed. Vite built. Muted Chrome verified a synthetic welcome, graph edges, topic selection and the evidence disclosure. The disposable MySQL integration used two accounts with identical GroupBy requests. DataFrame evidence yielded 15% and 92% recall with different activities. Early model output confused sorting with grouping and shape with group sizes. After a final curriculum guidance adjustment a direct local model replay with the same histories used df.shape for dimensions and groupby(...).size() for counts. These are synthetic observations, not accuracy or learning gains. No real user profile or cloud generation used.
+
+### 14 December 2026 · Document loops, drafts and performance
+64 backend and 38 frontend tests passed. Vite built. Muted Chrome verified a draft during a long mock stream, no second submission, completion and interruption. Silent check_latency.py first and follow-up WAV readiness in seconds was 5.12, 2.16, 2.06 before and 5.98, 1.97, 1.52 after. Revised first heading times were 4.24, 0.47, 0.37. Text completion was 7.30, 1.74, 1.81. Playback was not measured. SSH -G verified two forwarded ports offline. Revised report copies rendered to 28 pages with all contents entries checked.
