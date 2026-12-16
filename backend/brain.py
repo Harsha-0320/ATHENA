@@ -19,8 +19,22 @@ def project_question(question):
     return bool(re.search(r"\b(athena|your (?:architecture|model|features|design|purpose)|this (?:project|assistant)|who (?:are you|built you)|introduce yourself)\b", question, re.I))
 
 
+def engagement(question):
+    if re.search(r"\b(?:stop asking|no (?:more )?(?:follow[- ]?ups?|questions)|"
+                 r"(?:don't|do not|never|without) ask|(?:code|json|answer|output) only|"
+                 r"(?:one|two|three|single|\d+) (?:sentence|word|line)s?|"
+                 r"just (?:tell|give|show)|goodbye|bye|that's all)\b", question, re.I):
+        return " Respect the requested format. Skip any extra follow-up question. "
+    return (" Answer fully first. End with one short, natural question about a specific detail "
+            "from the answer. Invite the learner to choose a useful next step. "
+            "Avoid generic offers, repeated questions and quiz questions. "
+            "A clarification or requested practice question already counts. "
+            "Skip the follow-up if it would violate the user's instructions. ")
+
+
 def spoken_context(question):
     guidance = " Start with the answer in natural English. Ask one clarifying question if essential context is missing. "
+    guidance += engagement(question)
     if re.search(r"\b(types of|components of|compare|differences between|classification|categories of)\b", question, re.I):
         guidance += " For comparisons or categories use two to six short bullets in the form '- Concept: explanation' unless asked for another format. "
     if project_question(question):
@@ -133,12 +147,12 @@ def conversation(request, today):
                 question += ("\n\nTutor instruction: In two sentences, give specific feedback on my answer. "
                              "State the correct fact first. Do not say I am correct. "
                              "If I described a process, identify any imprecise verb and give the next practical step. "
-                             "No follow-up question or repeated lesson.")
+                             "Avoid repeating the previous lesson or question.")
             else:
                 question += ("\n\nTutor instruction: Respond in two sentences to the specific claim above. "
                              "Begin with the technical subject itself, never an agreement or praise. "
                              "State the correct principle and contrast it with my claim. "
-                             "For a workflow, clarify the action and give just the next step. No recap or question.")
+                             "For a workflow, clarify the action and give the next step. Avoid recaps.")
         if project_question(question) and not constrained:
             question += ("\nUse only the ATHENA project facts in the system instructions. "
                          "Give a direct two-sentence spoken answer. No headings or lists. "

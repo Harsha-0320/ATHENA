@@ -61,3 +61,10 @@ Run the semester integration check above. It creates two temporary learners and 
 For a live walkthrough, sign in and save Learn GroupBy with term retention enabled before taking a quiz. Upload notes that define DataFrame and complete a scored attempt. Return to General chat. Open My learning profile & graph, follow DataFrame → Column selection → GroupBy, then select GroupBy and choose Teach me GroupBy. Expand Why this lesson? to show the recorded evidence. A retry on the same passage must leave the estimate unchanged. Sign out and sign in to demonstrate the progress greeting.
 
 The quiz result updates a probability. The graph identifies which prerequisites matter. Python selects the activity and the local model explains it. Compare the decision and the generated explanation separately.
+
+### Hands-free handoff
+Enable hands-free and say Athena. At Ask now, speak a short question and pause for three seconds. Check for transcription and one user message. Repeat after the reply, then say Turn off Athena and confirm microphone release.
+
+During a spoken answer, say Athena alone. Verify playback stops, the partial reply stays visible, one greeting plays and Ask now appears. Ask another question and repeat. Verify Turn off Athena still releases the mic.
+
+Disable hands-free during a long answer and verify narration continues. Attach a printed English screenshot, ask what the image says and compare its OCR result with the original.

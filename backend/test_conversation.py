@@ -5,6 +5,14 @@ from main import ChatRequest
 
 
 class ConversationTests(unittest.TestCase):
+    def test_engagement_respects_user_intent(self):
+        for text in ("Explain GroupBy", "I usually install the zip first."):
+            messages = self.build(text)
+            self.assertIn("End with one short, natural question", messages[0]["content"])
+            self.assertNotIn("No follow-up question", messages[-1]["content"])
+        for text in ("Stop asking me questions.", "Code only", "Explain in two sentences."):
+            self.assertIn("Skip any extra follow-up", self.build(text)[0]["content"])
+
     def build(self, message):
         return conversation(ChatRequest(message=message, history=[dict(
             question="How do I create a Spring Boot project?",

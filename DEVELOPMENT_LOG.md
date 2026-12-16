@@ -173,3 +173,17 @@ Removed Presentation Mode. Harsha reported working voice and text. Verified 57 b
 
 ### 14 December 2026 · Document loops, drafts and performance
 64 backend and 38 frontend tests passed. Vite built. Muted Chrome verified a draft during a long mock stream, no second submission, completion and interruption. Silent check_latency.py first and follow-up WAV readiness in seconds was 5.12, 2.16, 2.06 before and 5.98, 1.97, 1.52 after. Revised first heading times were 4.24, 0.47, 0.37. Text completion was 7.30, 1.74, 1.81. Playback was not measured. SSH -G verified two forwarded ports offline. Revised report copies rendered to 28 pages with all contents entries checked.
+
+### 2026-12-16 — Hands-free question capture
+Removed the delayed speaking-state check after the greeting. Reused the standby worklet for question audio. Node ran 39 passing frontend tests and Vite built successfully. Synthetic frames and mocked transcription verified two recordings, silence and track release. Physical microphone and audible response latency remain unverified.
+
+### 2026-12-16 — Follow-up questions
+65 backend and 40 frontend tests passed. Vite built successfully. A local GroupBy answer omitted its requested question, so the UI now supplies a labelled, authored prompt when needed. Physical playback and live cloud behaviour were not tested.
+
+2026-12-16 - Wake commands can cancel streaming and narration. Added turn and greeting guards. 42 frontend tests passed and Vite built. Physical echo and wake detection during playback remain unverified.
+
+2026-12-16 - Removed fixed Whisper hints, retried looped English transcripts once and rejected persistent loops before chat submission. 67 backend tests passed. Heart and Michael synthetic audio both transcribed as Explain spring boot. Physical input remains unverified.
+
+2026-12-16 - Wake checks drop individual timeouts and disable listening after three consecutive timeouts while preserving pending answers. Simulated delays and recovery passed in the 42-test frontend suite. Vite build passed. Real laptop latency was not measured.
+
+2026-12-16 - Separated hands-free shutdown from response cancellation. Preserved image OCR text per upload and routed transcription and explanation requests separately. 67 backend tests and 43 frontend tests passed, plus Vite build. Tests supplied synthetic extracted text. Actual DebugPress.png and physical playback were not verified.

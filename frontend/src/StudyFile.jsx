@@ -17,9 +17,10 @@ export function StudyFile({api,auth,files,doc,select,onUploaded,setFiles,locked,
          if(file.size>5242880)throw Error('Choose files up to 5 MB each.')
          if(['png','jpeg','jpg','webp'].includes(kind)){
            body=await (await import('./imageText.js')).imageText(file)
-           kind='txt'
+           kind='ocr'
+         }else if(!['pdf','txt'].includes(kind)){
+           throw Error('Choose a PDF, TXT, PNG, JPEG or WebP file.')
          }
-         if(!['pdf','txt'].includes(kind))throw Error('Choose a PDF, TXT, PNG, JPEG or WebP file.')
        }
        const path=file?'upload?kind='+kind:remove.id+'/remove'
        const res=await fetch(api+'/api/study/'+path,{method:'POST',headers:{Authorization:auth},body})

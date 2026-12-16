@@ -1,6 +1,48 @@
 ﻿import test from 'node:test'
 import assert from 'node:assert/strict'
-import {phraseGate,offPhrase} from './wake.js'
+import {phraseGate,offPhrase,beginWake,canWake,releaseHands} from './wake.js'
+
+test('hands-free shutdown releases the listener without stopping reply audio',()=>{
+ const w={controller:new AbortController()}
+ releaseHands(w,null,()=>assert.fail('reply stopped'))
+ assert.ok(w.controller.signal.aborted)
+ let stops=0
+ releaseHands({controller:new AbortController(),greeting:true},null,()=>stops++)
+ assert.equal(stops,1)
+})
+
+test('wake interrupts streaming and playback before greeting, then listens once',()=>{
+ const state={input:'',busy:true,speaking:true}
+ const w={controller:new AbortController(),blocked:()=>!canWake(state)}
+ const calls=[]
+ let finish
+ const start=()=>beginWake(w,()=>calls.push('interrupt'),ready=>{
+   calls.push('greet')
+   finish=ready
+ },()=>calls.push('listen'))
+ start()
+ start()
+ assert.deepEqual(calls,['interrupt','greet'])
+ finish()
+ finish()
+ assert.deepEqual(calls,['interrupt','greet','listen'])
+ const stale=finish
+ start()
+ stale()
+ finish()
+ assert.deepEqual(calls,['interrupt','greet','listen','interrupt','greet','listen'])
+ start()
+ w.controller.abort()
+ finish()
+ assert.equal(calls.at(-1),'greet')
+})
+
+test('wake never overrides a draft, active capture or hidden tab',()=>{
+ for(const key of ['settings','listening','uploading','recording','hidden','greeting']){
+   assert.equal(canWake({input:'',[key]:true}),false)
+ }
+ assert.equal(canWake({input:'my draft'}),false)
+})
 
 test('ignore silence and constant bias, bound speech and reset after pauses',()=>{
  const batches=[]

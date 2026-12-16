@@ -56,3 +56,15 @@ Keep wake listening opt-in and temporary. Verify track release, stale callback s
 For adaptive chat verify two disposable histories with the same request, opt-out, no untested-as-weak inference, no cloud calls for personalised lessons, progress greeting and graph navigation.
 
 Test page-labelled duplicate paragraphs across token splits without dropping distinct numbers or fenced code. Check drafts survive completion and interruption. Keep second-device tests on loopback through an approved tunnel.
+
+Keep the wake-to-question transition covered by silent tests for consecutive recordings on one worklet and track release on shutdown.
+
+Check closing questions for duplicates, strict formats and incomplete answers. Distinguish authored Next step prompts from generated text.
+
+Verify hands-free interruption during streaming and playback, stale greeting completion and draft protection.
+
+Test repeated word and phrase recognition, recovery, rejection and normal repeated terms with synthetic input.
+
+Simulate wake timeouts and recovery. Keep listener failure separate from explicit interruption.
+
+Test microphone shutdown independently of reply playback. Check direct OCR reading, grounded explanation, session isolation and removal.

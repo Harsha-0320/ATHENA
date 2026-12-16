@@ -1,4 +1,5 @@
-import {standby,offPhrase} from './wake.js'
+import {standby,offPhrase,beginWake,canWake,releaseHands} from './wake.js'
+import {nextStep} from './engagement.js'
 import captureURL from './capture.js?url&no-inline'
 import {AthenaCore} from './AthenaCore.jsx'
 import {Learner} from './Learner.jsx'
@@ -143,16 +144,11 @@ function App(){
  })
  const wakeRef=useRef(null), live=useRef({})
  const [hands,setHands]=useState('')
- useEffect(()=>{if(!speaking&&wakeRef.current)wakeRef.current.quietUntil=Date.now()+600},[speaking])
- function disableHands(reason='Hands-free off · Microphone released',keepReply=false){
+ function disableHands(reason='Hands-free off · Microphone released'){
    const w=wakeRef.current
    if(!w)return
    wakeRef.current=null
-   clearTimeout(w.timer)
-   w.controller.abort()
-   const rec=recognition.current
-   if(rec){rec.cancelled=true;rec.stop?.();rec.release?.()}
-   if(!keepReply||w.greeting||rec)interrupt()
+   releaseHands(w,recognition.current,stopAudio)
    setHands('')
    setNotice(reason)
  }
@@ -160,39 +156,39 @@ function App(){
    const w=wakeRef.current
    if(!w)return
    if(command==='off'){disableHands();return}
-   if(w.blocked()||w.greeting||document.hidden||Date.now()<(w.quietUntil||0))return
-   stopAudio()
-   w.greeting=true
-   setHands('Greeting')
-   const ready=()=>{
-     if(wakeRef.current!==w||!w.greeting)return
-     clearTimeout(w.timer)
-     w.greeting=false
+   beginWake(w,interrupt,ready=>{
+     setHands('Greeting')
+     if(muted){ready();return}
+     w.timer=setTimeout(()=>disableHands('Greeting failed. Check audio or try manual mic.'),12000)
+     playEnglish('How can I help you?',saved,ready)
+   },()=>{
      setHands('Wake listening')
-     w.timer=setTimeout(()=>{
-       if(wakeRef.current===w&&!live.current.blocked()&&!document.hidden)live.current.mic()
-     },180)
-   }
-   if(muted){ready();return}
-   w.timer=setTimeout(()=>disableHands('Greeting failed. Check audio or try manual mic.'),12000)
-   playEnglish('How can I help you?',saved,ready)
+     if(w.blocked()||request.current){
+       setNotice('Question paused. Finish your draft or current task, then say Athena again.')
+       return
+     }
+     live.current.mic()
+   })
  }
- live.current={mic,wakeEvent,blocked:()=>Boolean(settings||listening||busy||uploading||speaking||input.trim()||recognition.current)}
+ live.current={mic,wakeEvent,blocked:()=>!canWake({settings,listening,uploading,input,
+   recording:recognition.current,greeting:wakeRef.current?.greeting,hidden:document.hidden})}
  async function enableHands(){
    if(wakeRef.current)return
    stopAudio()
-   const w={controller:new AbortController(),blocked:()=>live.current.blocked()}
+   const w={controller:new AbortController(),turn:0,blocked:()=>live.current.blocked()}
    wakeRef.current=w
    setHands('Starting')
    setNotice('')
+   // A failed wake listener does not own the pending chat request.
    const fail=msg=>{if(wakeRef.current===w)disableHands(msg)}
    try{
      await standby(API,captureURL,w,cmd=>live.current.wakeEvent(cmd),fail)
      if(wakeRef.current===w)setHands('Wake listening')
-   }catch(e){fail(e.name==='NotAllowedError'?'Allow microphone access to use hands-free.':e.message)}
+   }catch(e){fail(e.name==='NotAllowedError'?'Allow microphone access to use hands-free.':
+     e.name==='TimeoutError'?'Hands-free startup timed out. Check FastAPI and enable hands-free again.':e.message)}
  }
  useEffect(()=>{
-   const leave=()=>disableHands('Hands-free off · Re-enable when you return.',true)
+   const leave=()=>disableHands('Hands-free off · Re-enable when you return.')
    const hide=()=>{if(document.hidden)leave()}
    window.addEventListener('pagehide',leave)
    document.addEventListener('visibilitychange',hide)
@@ -205,7 +201,7 @@ function App(){
  },[])
  function stopAudio(){
    const w=wakeRef.current
-   if(w)clearTimeout(w.timer)
+   if(w){clearTimeout(w.timer);w.turn++}
    if(w?.greeting){w.greeting=false;setHands("Wake listening")}
    activeAudio.current?.stop()
    activeAudio.current=null
@@ -343,8 +339,10 @@ function App(){
      const weather=data.mode==='weather'
      const ai=data.mode==='ai'
      const clock=data.mode==='clock'
+     const followUp=nextStep(data,text,messages.at(-1)?.text)
+     if(followUp)data.reply+='\n\nNext step · '+followUp
      if(doc&&data.limited)setNotice("Answer reached the model limit. Ask about the remaining points separately.")
-     show(data.reply,weather?'ATHENA · Weather':ai?'ATHENA':data.mode==='retrieval'?'ATHENA · document search':clock?'ATHENA · local clock':'ATHENA · diagnostic',!doc&&data.limited,ai?data.source:null,data.sources,data.needs_city,data.lesson)
+     show(data.reply,weather?'ATHENA · Weather':ai?'ATHENA':data.mode==='ocr'?'ATHENA · image text (OCR)':data.mode==='retrieval'?'ATHENA · document search':clock?'ATHENA · local clock':'ATHENA · diagnostic',!doc&&data.limited,ai?data.source:null,data.sources,data.needs_city,data.lesson)
      if(!doc&&(ai||clock))setHistory(h=>[...(resume?h.slice(0,-1):h),{question:text,answer:(prefix+data.reply).slice(-12000)}].slice(-6))
      complete=true
      audio?.push(data.reply,true)
@@ -366,7 +364,7 @@ function App(){
  async function mic(){
    if(listening){recognition.current?.stop?.();return}
    interrupt()
-   const session={standby:wakeRef.current?.stream}
+   const session={standby:wakeRef.current?.stream?wakeRef.current:null}
    recognition.current=session
    if(!input.trim()){
      session.audio=prepareNarration()
@@ -381,7 +379,7 @@ function App(){
        setMicReady(Boolean(session.stop))
        setMicOff(!session.stop)
        setNotice(message)
-     },language)
+     },language,captureURL)
      if(session.cancelled){setNotice('Voice command cancelled.');return}
      if(offPhrase(text)){session.audio?.stop();setNotice('Microphone off.');disableHands();return}
      if(!input.trim()&&!document.hidden&&text.trim()&&(!session.audio||activeAudio.current===session.audio)){
@@ -420,7 +418,7 @@ function App(){
  {settings?<p className="muted center">Select a voice, tone and pace. Preview your choice before starting.</p>:<>
  <p className="center">{saved.identity} · {saved.pace} · {saved.tone}</p><p className="muted center">{listening?(micReady?'Listening':micOff?'Mic off · Transcribing':'Opening mic'):speaking?'Speaking':busy?'Responding':'Awaiting your command'} · {!online?'Backend offline':mode==='ai'?(cloudHelp?'Cloud help enabled':'Local AI ready'):mode==='diagnostic'?'Diagnostic mode':'Model unavailable'}</p>
  <button type="button" aria-pressed={!!hands} disabled={!hands&&(busy||listening||uploading)} onClick={()=>hands?disableHands():enableHands()}>{hands?'Turn off hands-free':'Enable hands-free'}</button>
- <p className="muted center tiny" role="status">{hands?(hands==='Starting'?'Opening microphone…':hands==='Greeting'?'Wait for the greeting…':listening?'Listening for your question':'Mic on · Say “Athena” to ask or “Turn off Athena” to disconnect.'):'Optional · Listens locally while this tab is visible.'}</p>
+ <p className="muted center tiny" role="status">{hands?(hands==='Starting'?'Opening microphone…':hands==='Greeting'?'Wait for the greeting…':listening?(micReady?'Ask now · Pause for 3 seconds to send':micOff?'Transcribing your question…':'Opening microphone…'):speaking||busy?'Say Athena to interrupt or Turn off Athena to disconnect.':'Mic on · Say “Athena” to ask or “Turn off Athena” to disconnect.'):'Optional · Listens locally while this tab is visible.'}</p>
  {user?.progress&&revision===0&&messages.length===0&&<p className="center">{user.progress}</p>}
  {user&&<Learner onProfileChange={()=>setRevision(v=>v+1)} onTeach={!doc&&!busy&&!listening&&!uploading&&!input.trim()?topic=>send('Teach me '+topic+' with an example.'):null} key={user.username} api={API} user={user} revision={revision}/>}
  {doc&&<div className="selected-file">Studying {doc.name} · Local only

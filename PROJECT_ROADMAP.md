@@ -132,3 +132,15 @@ Linked assessed prerequisite recall to local lesson selection, progress greeting
 
 ### Semester 1 usability · 14 December 2026
 Drafting during generation and matching repeated page-labelled lines verified. Windows-to-Mac forwarding helper configured. Physical Mac browser and microphone tests pending.
+
+Semester I voice verification remains open for two physical wake-to-question turns on the presentation laptop. The shared microphone path passed synthetic recording checks.
+
+Semester I engagement check — review the relevance of closing questions across different subjects and follow-up turns.
+
+Include wake-word interruption during active playback in the physical two-turn check.
+
+Voice acceptance includes testing short technical questions with a physical microphone after the repeated transcript fix.
+
+Verify hands-free timeout recovery under laptop CPU load while a real reply is streaming.
+
+Check physical playback during hands-free shutdown and compare OCR text against real classroom screenshots.

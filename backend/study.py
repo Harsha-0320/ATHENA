@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 import accounts
 import semantic
 from chat_stream import guarded, ChatStream, stream_reply
-from brain import Busy, TooLong
+from brain import Busy, TooLong, engagement
 
 router = APIRouter(prefix="/api/study")
 documents = OrderedDict()
@@ -43,6 +43,8 @@ def extract(raw, kind):
         else:
             pages = [raw.decode("utf-8-sig")]
         chunks = semantic.Passages()
+        if kind == "ocr":
+            chunks.image_text = pages[0].strip()
         for number, page in enumerate(pages, 1):
             words = page.split()
             for start in range(0, len(words), 100):
@@ -76,7 +78,7 @@ def inspect_upload(chunks):
 
 @router.post("/upload")
 async def upload(request: Request, kind: str, key=Depends(attachment_session)):
-    if kind not in ("pdf", "txt"):
+    if kind not in ("pdf", "txt", "ocr"):
         raise HTTPException(422, "Choose PDF or TXT.")
     raw = bytearray()
     async for block in request.stream():
@@ -265,9 +267,30 @@ class Question(BaseModel):
     message: str = Field(min_length=1, max_length=1500, pattern=r"\S")
 
 
+def image_intent(message):
+    q = re.sub(r"[^\w\s]", "", message.lower()).strip()
+    image = r"(?:(?:this|the|my|that|uploaded|attached) )*(?:image|screenshot|picture|photo|scan)"
+    if re.fullmatch(
+        rf"(?:please |can you |could you )?(?:what does {image} (?:say|read)|"
+        rf"(?:read|transcribe|extract|show|copy)(?: me)?(?: (?:all )?(?:the )?text(?: from| in| on)?)?(?: {image})?|"
+        rf"(?:what|whats|what is)(?: text)?(?: is)? (?:written |printed )?(?:in|on) {image})(?: please| aloud| for me)?", q
+    ):
+        return "read"
+    if re.search(r"\b(?:explain|describe|summari[sz]e|summary|meaning|mean|about|show)\b", q) and re.search(rf"\b{image}\b", q):
+        return "explain"
+
+
 @router.post("/{uid}/ask")
 def ask(uid: str, body: Question, request: Request, key=Depends(attachment_session)):
-    sources, previous, exhausted = study_context(lookup(key, uid), body)
+    chunks = lookup(key, uid)
+    image_text = getattr(chunks, "image_text", None)
+    intent = image_intent(body.message) if image_text else None
+    if intent == "read":
+        return dict(mode="ocr", reply=image_text, sources=[dict(page=1, text=image_text)])
+    if intent == "explain":
+        sources, previous, exhausted = overview_sources(chunks), "", False
+    else:
+        sources, previous, exhausted = study_context(chunks, body)
     if exhausted:
         return dict(mode="retrieval", reply="We’ve already sampled every module heading I found. Which module would you like to review in depth?", sources=[])
     if not sources and (not body.general or sections.search(body.message)):
@@ -308,6 +331,9 @@ def ask(uid: str, body: Question, request: Request, key=Depends(attachment_sessi
         messages = [
             dict(role="system", content="Answer as a helpful tutor from general knowledge. No supporting document passage was found. Never claim to quote the file. Ask for clarification if the question needs it."),
             dict(role="user", content=body.message)]
+    if image_text and sources:
+        messages[0]["content"] += " The excerpts are OCR text from the uploaded image. Explain the visible text and acknowledge any missing visual details. "
+    messages[0]["content"] += engagement(body.message)
     if body.stream and hasattr(provider, "stream"):
         return ChatStream(stream_reply(provider, messages, sources))
     try:

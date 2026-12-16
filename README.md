@@ -77,7 +77,7 @@ Try "Teach me how a stack works" and respond to the practice question. ATHENA pr
 
 ### Microphone input
 
-Open localhost in Chrome or Edge. Press Mic, allow access, wait for Listening locally and speak in English. Select Stop mic to finish early. Recording stops after 30 seconds at most. A command started with an empty message sends automatically in the visible tab. With a draft or hidden tab, review and press Send. Escape cancels the pending command. The browser sends 16 kHz mono PCM only to local FastAPI. Audio is processed in memory. Opening the mic starts loading Whisper small.en (about 486 MB on disk). The CPU runs INT8 inference with software vocabulary hints. The older Vosk model is used only if already installed and Whisper weights are absent. Restart FastAPI after changing models. If access is denied, check site and Windows microphone permissions.
+Open localhost in Chrome or Edge. Press Mic, allow access, wait for Listening locally and speak in English. Select Stop mic to finish early. Recording stops after 30 seconds at most. A command started with an empty message sends automatically in the visible tab. With a draft or hidden tab, review and press Send. Escape cancels the pending command. The browser sends 16 kHz mono PCM only to local FastAPI. Audio is processed in memory. Opening the mic starts loading Whisper small.en (about 486 MB on disk). The CPU runs INT8 inference without a fixed vocabulary prompt. English Whisper retries once with a wider search if a sequence of up to 12 words repeats four times consecutively. Persistent loops are rejected before chat submission. The older Vosk model is used only if already installed and Whisper weights are absent. Restart FastAPI after changing models. If access is denied, check site and Windows microphone permissions.
 
 ### Reading answers and exploring visuals
 
@@ -232,3 +232,13 @@ Use two devices you control on a trusted network. Leave FastAPI running at 127.0
 From the Windows project directory, run `node test-mac.mjs username@mac-address` with those values. Check the host fingerprint before accepting the first connection. Enter the Mac account password in the terminal if asked. Keep this terminal running. Open http://127.0.0.1:5173 in Chrome on the Mac. Use http://127.0.0.1:8000/api/health to check the backend. Both forwarded ports must be free on the Mac. Anyone with local access on the Mac may be able to use these forwarded services during the session.
 
 The Mac handles browser interaction and microphone permission. Windows runs the model and receives requests, including audio for local transcription and uploaded study material. Start with a guest session and synthetic notes. To finish, press Ctrl+C in the Windows tunnel terminal and turn off Remote Login if it was previously off. No public server bind is required. The optional --check argument only prints resolved forwarding settings.
+
+Hands-free status shows Ask now after the greeting. The active microphone feeds question capture directly. Three seconds of silence ends the recording, then local transcription may take additional time. Say Athena again for the next question.
+
+Completed tutoring replies invite a next step. If the model omits a closing question, the interface can append an authored Next step prompt to the displayed and narrated answer. This does not activate the microphone.
+
+With hands-free enabled and the composer empty, say Athena alone during an answer to interrupt. Wait for the greeting to finish or Ask now before your new question. Headphones can reduce speaker echo.
+
+A delayed wake check can miss one command. Repeat the wake word or use Mic. Three consecutive timeouts disable hands-free without cancelling a pending chat answer.
+
+Turning off hands-free releases the microphone while ongoing replies and narration continue. Use Stop reply or Stop audio separately. For a newly attached printed English image, ask "What does this image say?" for original OCR text or "Explain this screenshot" for a local explanation grounded in the text. OCR can misread characters and cannot interpret non-text visuals.

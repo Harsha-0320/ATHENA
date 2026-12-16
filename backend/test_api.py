@@ -151,6 +151,24 @@ class DiagnosticAPI(unittest.TestCase):
             self.assertNotEqual(second, uid)
             guest = "Guest " + "a"*32
             other = "Guest " + "b"*32
+            image = post("upload?kind=ocr", b"DebugPress\nPort 8080 already in use.", guest)["id"]
+            read = b'{"message":"What does this image say?","stream":true,"general":true}'
+            result = post(image+"/ask", read, guest)
+            self.assertEqual(result["mode"], "ocr")
+            self.assertEqual(result["reply"], "DebugPress\nPort 8080 already in use.")
+            self.assertEqual(result["sources"][0]["page"], 1)
+            model.generate.assert_not_called()
+            with self.assertRaises(HTTPError) as denied:
+                post(image+"/ask", read, other)
+            self.assertEqual(denied.exception.code, 404)
+            result = post(image+"/ask", b'{"message":"Explain this screenshot"}', guest)
+            self.assertIn("Port 8080", result["sources"][0]["text"])
+            self.assertIn("OCR text", model.generate.call_args.args[0][0]["content"])
+            model.reset_mock()
+            post(image+"/remove", token=guest)
+            with self.assertRaises(HTTPError) as removed:
+                post(image+"/ask", read, guest)
+            self.assertEqual(removed.exception.code, 404)
             temporary = post("upload?kind=txt", b"Queue uses FIFO.", guest)["id"]
             with self.assertRaises(HTTPError) as denied:
                 post(temporary+"/remove", token=other)

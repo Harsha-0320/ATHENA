@@ -1,5 +1,6 @@
 """Local transcription of bounded mono PCM. No recordings are saved."""
 import json
+import re
 from functools import lru_cache
 from typing import Literal
 from pathlib import Path
@@ -38,16 +39,31 @@ def load_recognizer(language="en"):
     return lambda audio: legacy_text(model, audio)
 
 
+def transcript_loop(text):
+    words = re.findall(r"\w+", text.casefold())
+    for size in range(1, min(12, len(words) // 4) + 1):
+        for start in range(len(words) - 4 * size + 1):
+            if words[start:start + size] * 4 == words[start:start + 4 * size]:
+                return True
+    return False
+
+
 def whisper_text(model, audio, language="en"):
     import numpy as np
     samples = np.frombuffer(audio, dtype="<i2").astype(np.float32) / 32768
-    segments, _ = model.transcribe(
-        samples, language=language, beam_size=1 if language=="en" else 3, temperature=0,
-        hotwords="Spring Boot, ZIP, Maven, Gradle, Java, Python, MySQL, React, FastAPI, Git" if language=="en" else None,
-        condition_on_previous_text=False, vad_filter=True,
-        vad_parameters={"threshold": 0.35, "speech_pad_ms": 400, "min_silence_duration_ms": 800},
-    )
-    return " ".join(s.text.strip() for s in segments if s.text.strip())
+    # Avoid priming short utterances with a list of unrelated technology names.
+    def decode(beam):
+        segments, _ = model.transcribe(
+            samples, language=language, beam_size=beam, temperature=0,
+            condition_on_previous_text=False, vad_filter=True,
+            vad_parameters={"threshold": 0.35, "speech_pad_ms": 400, "min_silence_duration_ms": 800},
+        )
+        return " ".join(s.text.strip() for s in segments if s.text.strip())
+
+    text = decode(1 if language == "en" else 3)
+    if language == "en" and transcript_loop(text):
+        text = decode(3)
+    return text
 
 
 def legacy_text(model, audio):
@@ -86,7 +102,12 @@ def transcribe(audio, language="en"):
             if _multilingual is None:
                 _multilingual = load_recognizer(language)
             return whisper_text(_multilingual, audio, language)
-        return english_recognizer()(audio)
+        text = english_recognizer()(audio)
+        if transcript_loop(text):
+            raise HTTPException(422, "Repeated speech detected. Nothing sent. Please ask again.")
+        return text
+    except HTTPException:
+        raise
     except Exception:
         raise HTTPException(503, "Local speech unavailable. Check the speech model installation.") from None
     finally:

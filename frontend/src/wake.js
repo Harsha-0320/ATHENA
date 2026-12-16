@@ -20,8 +20,38 @@ export function phraseGate(emit){
  }
 }
 
+export function releaseHands(session,recording,stopGreeting){
+ clearTimeout(session.timer)
+ session.controller.abort()
+ if(recording){
+   recording.cancelled=true
+   recording.stop?.()
+   recording.release?.()
+   recording.audio?.stop()
+ }
+ if(session.greeting)stopGreeting()
+}
+
 export function offPhrase(text){
  return /^(?:turn off athena|athena turn off)$/.test(text.toLowerCase().replace(/[^a-z]+/g,' ').trim())
+}
+
+// A reply is interruptible. A draft or a question being recorded belongs to the user.
+export function canWake({settings,listening,uploading,input,recording,greeting,hidden}){
+ return !(settings||listening||uploading||input.trim()||recording||greeting||hidden)
+}
+
+export function beginWake(session,interrupt,greet,listen){
+ if(session.blocked()||session.greeting||session.controller.signal.aborted)return
+ interrupt()
+ const token=Symbol('greeting')
+ session.greeting=token
+ greet(()=>{
+   if(session.controller.signal.aborted||session.greeting!==token)return
+   clearTimeout(session.timer)
+   session.greeting=false
+   listen()
+ })
 }
 
 export async function standby(api,captureURL,session,onCommand,onError){
@@ -36,6 +66,7 @@ export async function standby(api,captureURL,session,onCommand,onError){
  const context=new AudioContext({sampleRate:16000})
  let stream,node
  const close=()=>{
+   session.question=null
    if(node){node.port.onmessage=null;node.disconnect()}
    stream?.getTracks().forEach(t=>t.stop())
    context.close().catch(()=>{})
@@ -50,14 +81,27 @@ export async function standby(api,captureURL,session,onCommand,onError){
  await Promise.all([detect([]),context.audioWorklet.addModule(captureURL)])
  if(signal.aborted)return
  node=new AudioWorkletNode(context,'athena-capture')
+ let timeouts=0
  const gate=phraseGate(async frames=>{
    const blocked=session.blocked()
+   const turn=session.turn
    try{
      const command=await detect(frames)
-     if(!signal.aborted&&command&&(command==='off'||!blocked))onCommand(command)
-   }catch(e){if(!signal.aborted)onError(e.message)}
+     timeouts=0
+     if(!signal.aborted&&command&&(command==='off'||(!blocked&&turn===session.turn)))onCommand(command)
+   }catch(e){
+     if(signal.aborted||turn!==session.turn)return
+     if(e.name==='TimeoutError'){
+       // Drop this expired phrase. Never replay a stale command on a new turn.
+       if(++timeouts<3)return
+       onError('Hands-free paused after repeated delays. Enable it again or use Mic.')
+     }else onError(e.message)
+   }
  })
- node.port.onmessage=({data})=>gate(data)
+ node.port.onmessage=event=>{
+   session.question?.(event)
+   gate(event.data)
+ }
  context.createMediaStreamSource(stream).connect(node)
  node.connect(context.destination)
 }

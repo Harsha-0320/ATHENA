@@ -1,12 +1,12 @@
 import {speechGate} from './speechGate.js'
 import {earlyTranscript} from './earlyTranscript.js'
 import {silenceTimer} from './silence.js'
-import captureURL from './capture.js?url&no-inline'
 
-export async function record(api, session, notify, language='en') {
+export async function record(api, session, notify, language='en', captureURL) {
   if (!navigator.mediaDevices?.getUserMedia || !window.AudioWorkletNode)
     throw Error('Use Chrome or Edge on localhost and allow microphone access.')
-  const context = new AudioContext({sampleRate:16000})
+  const standby=session.standby
+  const context = standby ? null : new AudioContext({sampleRate:16000})
   let stream, timer, node, silence, emptyTimeout=false
   const chunks = []
   let lastSpeech=0
@@ -19,16 +19,18 @@ export async function record(api, session, notify, language='en') {
   })
   const transcript=earlyTranscript(parts=>decode(api,language,parts))
   try {
-    await context.resume()
-    stream = session.standby?.clone() ?? await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
-    session.release=()=>stream.getTracks().forEach(track=>track.stop())
-    if(session.cancelled)return ''
     fetch(api+'/api/transcribe/prepare',{method:'POST'}).catch(()=>{})
-    await context.audioWorklet.addModule(captureURL)
-    if(session.cancelled)return ''
-    node = new AudioWorkletNode(context,'athena-capture')
-    context.createMediaStreamSource(stream).connect(node)
-    node.connect(context.destination)
+    if(!standby){
+      await context.resume()
+      stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})
+      session.release=()=>stream.getTracks().forEach(track=>track.stop())
+      if(session.cancelled)return ''
+      await context.audioWorklet.addModule(captureURL)
+      if(session.cancelled)return ''
+      node = new AudioWorkletNode(context,'athena-capture')
+      context.createMediaStreamSource(stream).connect(node)
+      node.connect(context.destination)
+    }
     await new Promise(resolve=>{
       session.stop = resolve
       silence=silenceTimer(heard=>{
@@ -36,8 +38,8 @@ export async function record(api, session, notify, language='en') {
         resolve()
       })
       notify('Listening locally · 3 seconds of silence to finish · Escape to cancel')
-      stream.getAudioTracks()[0].onended = resolve
-      node.port.onmessage = ({data})=>{
+      if(stream)stream.getAudioTracks()[0].onended = resolve
+      const capture = ({data})=>{
         chunks.push(data)
         gate.observe(chunks)
         const state=gate.status(chunks.length)
@@ -49,9 +51,12 @@ export async function record(api, session, notify, language='en') {
         transcript.observe(chunks,lastSpeech)
         if(chunks.length >= 1500) resolve()
       }
+      if(standby)standby.question=capture
+      else node.port.onmessage=capture
       timer = setTimeout(resolve,30000)
     })
   } finally {
+    if(standby)standby.question=null
     if(node) node.port.onmessage=null
     silence?.cancel()
     clearTimeout(timer)
@@ -59,7 +64,7 @@ export async function record(api, session, notify, language='en') {
     stream?.getTracks().forEach(track=>track.stop())
     node?.disconnect()
     notify('Mic off · Processing voice…')
-    await context.close()
+    await context?.close()
   }
   if(session.cancelled)return ''
   if(emptyTimeout||!lastSpeech) throw Error(session.standby?'No speech detected. Say Athena to try again.':emptyTimeout?'Mic turned off after 3 seconds without speech.':'No speech detected.')
